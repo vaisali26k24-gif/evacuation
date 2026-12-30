@@ -221,6 +221,36 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
             ),
           ),
           const SizedBox(height: 16),
+          if (widget.floor.layoutTemplateName != null) ...[
+            Card(
+              color: AppColors.softBlue,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.edit_location_alt_outlined,
+                      color: AppColors.modernBlue,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Editable sample layout • '
+                        '${widget.floor.layoutTemplateName} template. '
+                        'Customize this map to match the actual floor.',
+                        style: const TextStyle(
+                          color: AppColors.slateText,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           if (!_isUploadTab) ...[
             Card(
               child: Padding(

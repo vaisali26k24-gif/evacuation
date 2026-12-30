@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:evacuation_flow/app.dart';
+import 'package:evacuation_flow/models/building_template.dart';
 import 'package:evacuation_flow/models/building_profile.dart';
 import 'package:evacuation_flow/services/building_service.dart';
 import 'package:evacuation_flow/services/pdf_report_service.dart';
@@ -70,6 +71,27 @@ void main() {
       LayoutCellType.room,
       LayoutCellType.corridor,
     ]);
+  });
+
+  test('Building templates create labeled editable floor maps', () {
+    expect(BuildingTemplate.available.map((template) => template.name), [
+      'Apartment',
+      'School',
+      'College',
+      'Hospital',
+      'Office Building',
+    ]);
+
+    for (final template in BuildingTemplate.available) {
+      final floor = template.createFloorPlans('template-building', 1).single;
+      final restored = FloorPlan.fromJson(floor.toJson());
+
+      expect(floor.layoutTemplateName, template.nameForLabel);
+      expect(floor.layoutCells, contains(LayoutCellType.room));
+      expect(floor.layoutCells, contains(LayoutCellType.corridor));
+      expect(floor.detectedExits, hasLength(template.exitsPerFloor));
+      expect(restored.layoutTemplateName, template.nameForLabel);
+    }
   });
 
   test('Emergency plans preserve their scenario and selected routes', () {
@@ -201,6 +223,63 @@ void main() {
       expect(find.textContaining('4 Floors'), findsOneWidget);
     },
   );
+
+  testWidgets('User can apply an editable building template', (tester) async {
+    await tester.pumpWidget(
+      const EvacuationFlowApp(initialStage: AppStage.home),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Buildings'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add Building'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sample Building Templates • Editable'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).at(0), 'Template School');
+    await tester.enterText(find.byType(TextFormField).at(1), '1 Learning Way');
+    await tester.tap(find.text('School template'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<TextFormField>(find.byType(TextFormField).at(2))
+          .controller!
+          .text,
+      '3',
+    );
+    expect(
+      tester
+          .widget<TextFormField>(find.byType(TextFormField).at(5))
+          .controller!
+          .text,
+      contains('Editable sample template'),
+    );
+
+    await tester.ensureVisible(find.text('Save Building Profile'));
+    await tester.tap(find.text('Save Building Profile'));
+    await tester.pumpAndSettle();
+
+    final buildings = await BuildingService().loadBuildings();
+    final building = buildings.singleWhere(
+      (item) => item.name == 'Template School',
+    );
+    expect(building.type, 'School');
+    expect(building.floorPlans, hasLength(3));
+    expect(
+      building.floorPlans.first.layoutStatusLabel,
+      'Editable School Template',
+    );
+    expect(
+      building.floorPlans.first.layoutCells,
+      contains(LayoutCellType.room),
+    );
+  });
 
   testWidgets('User can view, edit, and delete profile and preferences', (
     tester,

@@ -180,6 +180,7 @@ class FloorPlan {
     this.equipmentCount = 2,
     this.uploadedPlanName,
     this.uploadedPlanSource,
+    this.layoutTemplateName,
     this.layoutCols = 8,
     this.layoutRows = 6,
     this.layoutCells = const [],
@@ -194,6 +195,7 @@ class FloorPlan {
   final int equipmentCount;
   final String? uploadedPlanName;
   final String? uploadedPlanSource;
+  final String? layoutTemplateName;
   final int layoutCols;
   final int layoutRows;
   final List<LayoutCellType> layoutCells;
@@ -233,8 +235,15 @@ class FloorPlan {
       resolvedMarkers.where((m) => m.category == SafetyCategory.exit).toList();
 
   String get layoutStatusLabel {
-    if (hasUploadedPlan && hasManualLayout) return 'Uploaded + Manual';
+    if (hasUploadedPlan && hasManualLayout) {
+      return layoutTemplateName == null
+          ? 'Uploaded + Manual'
+          : 'Uploaded + $layoutTemplateName Template';
+    }
     if (hasUploadedPlan) return 'Uploaded: $uploadedPlanName';
+    if (hasManualLayout && layoutTemplateName != null) {
+      return 'Editable $layoutTemplateName Template';
+    }
     if (hasManualLayout) return 'Manual Layout';
     return 'No layout yet';
   }
@@ -254,6 +263,7 @@ class FloorPlan {
     int? equipmentCount,
     String? uploadedPlanName,
     String? uploadedPlanSource,
+    String? layoutTemplateName,
     bool clearUploadedPlan = false,
     int? layoutCols,
     int? layoutRows,
@@ -273,6 +283,7 @@ class FloorPlan {
       uploadedPlanSource: clearUploadedPlan
           ? null
           : (uploadedPlanSource ?? this.uploadedPlanSource),
+      layoutTemplateName: layoutTemplateName ?? this.layoutTemplateName,
       layoutCols: layoutCols ?? this.layoutCols,
       layoutRows: layoutRows ?? this.layoutRows,
       layoutCells: layoutCells ?? this.layoutCells,
@@ -289,6 +300,7 @@ class FloorPlan {
     'equipmentCount': equipmentCount,
     'uploadedPlanName': uploadedPlanName,
     'uploadedPlanSource': uploadedPlanSource,
+    'layoutTemplateName': layoutTemplateName,
     'layoutCols': layoutCols,
     'layoutRows': layoutRows,
     'layoutCells': layoutCells.map((c) => c.name).toList(),
@@ -307,6 +319,7 @@ class FloorPlan {
       equipmentCount: (json['equipmentCount'] as int?) ?? 2,
       uploadedPlanName: json['uploadedPlanName'] as String?,
       uploadedPlanSource: json['uploadedPlanSource'] as String?,
+      layoutTemplateName: json['layoutTemplateName'] as String?,
       layoutCols: (json['layoutCols'] as int?) ?? 8,
       layoutRows: (json['layoutRows'] as int?) ?? 6,
       layoutCells: rawCells == null

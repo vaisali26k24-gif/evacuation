@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/building_template.dart';
 import '../models/building_profile.dart';
 import '../theme/app_theme.dart';
 
@@ -39,11 +40,13 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
 
   late String _selectedType;
   late PlanStatus _selectedStatus;
+  BuildingTemplate? _selectedTemplate;
 
   static const _buildingTypes = [
     'Office',
     'Residential',
     'School',
+    'College',
     'Hospital',
     'Warehouse',
     'Laboratory',
@@ -75,6 +78,17 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
     super.dispose();
   }
 
+  void _selectTemplate(BuildingTemplate template) {
+    setState(() {
+      _selectedTemplate = template;
+      _selectedType = template.buildingType;
+      _floorsController.text = template.floorCount.toString();
+      _occupancyController.text = template.occupancy.toString();
+      _exitsController.text = template.totalExits.toString();
+      _notesController.text = template.emergencyNotes;
+    });
+  }
+
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final existing = widget.existing;
@@ -84,9 +98,12 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
 
     final id = existing?.id ?? 'bld-${DateTime.now().microsecondsSinceEpoch}';
     final existingFloors = existing?.resolvedFloors ?? const <FloorPlan>[];
+    final templateFloors = existingFloors.isEmpty
+        ? _selectedTemplate?.createFloorPlans(id, floors)
+        : null;
     final floorPlans = existingFloors.isNotEmpty
         ? existingFloors
-        : FloorPlan.generateDefaults(floors, id);
+        : templateFloors ?? FloorPlan.generateDefaults(floors, id);
 
     final profile = BuildingProfile(
       id: id,
@@ -97,7 +114,13 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
       maxOccupancy: occupancy,
       exitCount: exits,
       routeCount: existing?.routeCount ?? (exits > 1 ? exits - 1 : 1),
-      equipmentCount: existing?.equipmentCount ?? (floors * 2),
+      equipmentCount: existing?.equipmentCount ??
+          (templateFloors == null
+              ? floors * 2
+              : templateFloors.fold(
+                  0,
+                  (total, floor) => total + floor.equipmentCount,
+                )),
       planStatus: _selectedStatus,
       notes: _notesController.text.trim(),
       floorPlans: floorPlans,
@@ -171,6 +194,54 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
                 ),
                 validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter building address' : null,
               ),
+              if (!isEdit) ...[
+                const SizedBox(height: 14),
+                Text(
+                  'Sample Building Templates • Editable',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.slateText,
+                      ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Choose a starter layout, then customize its floor maps before use.',
+                  style: TextStyle(color: AppColors.mutedText, fontSize: 12),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: BuildingTemplate.available.map((template) {
+                    final selected = template == _selectedTemplate;
+                    return ChoiceChip(
+                      label: Text('${template.name} template'),
+                      selected: selected,
+                      selectedColor: AppColors.softBlue,
+                      labelStyle: TextStyle(
+                        color: selected
+                            ? AppColors.modernBlue
+                            : AppColors.slateText,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                      onSelected: (_) => _selectTemplate(template),
+                    );
+                  }).toList(),
+                ),
+                if (_selectedTemplate != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '${_selectedTemplate!.name} template selected: '
+                    '${_selectedTemplate!.zoneSummary}. The sample floor maps '
+                    'are editable after this profile is created.',
+                    style: const TextStyle(
+                      color: AppColors.modernBlue,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ],
               const SizedBox(height: 14),
               Text(
                 'Building Type',
