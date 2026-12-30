@@ -14,6 +14,81 @@ enum PlanStatus {
   }
 }
 
+class FloorPlan {
+  const FloorPlan({
+    required this.id,
+    required this.levelNumber,
+    required this.name,
+    this.zoneSummary = '',
+    this.exitCount = 2,
+    this.equipmentCount = 2,
+  });
+
+  final String id;
+  final int levelNumber;
+  final String name;
+  final String zoneSummary;
+  final int exitCount;
+  final int equipmentCount;
+
+  String get badgeLabel {
+    if (levelNumber == 0) return 'G';
+    if (levelNumber < 0) return 'B${levelNumber.abs()}';
+    return 'F$levelNumber';
+  }
+
+  FloorPlan copyWith({
+    String? id,
+    int? levelNumber,
+    String? name,
+    String? zoneSummary,
+    int? exitCount,
+    int? equipmentCount,
+  }) {
+    return FloorPlan(
+      id: id ?? this.id,
+      levelNumber: levelNumber ?? this.levelNumber,
+      name: name ?? this.name,
+      zoneSummary: zoneSummary ?? this.zoneSummary,
+      exitCount: exitCount ?? this.exitCount,
+      equipmentCount: equipmentCount ?? this.equipmentCount,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'levelNumber': levelNumber,
+        'name': name,
+        'zoneSummary': zoneSummary,
+        'exitCount': exitCount,
+        'equipmentCount': equipmentCount,
+      };
+
+  factory FloorPlan.fromJson(Map<String, dynamic> json) => FloorPlan(
+        id: (json['id'] as String?) ?? '',
+        levelNumber: (json['levelNumber'] as int?) ?? 1,
+        name: (json['name'] as String?) ?? 'Floor 1',
+        zoneSummary: (json['zoneSummary'] as String?) ?? '',
+        exitCount: (json['exitCount'] as int?) ?? 2,
+        equipmentCount: (json['equipmentCount'] as int?) ?? 2,
+      );
+
+  static List<FloorPlan> generateDefaults(int count, String buildingId) {
+    final safeCount = count < 1 ? 1 : count;
+    return List.generate(safeCount, (index) {
+      final level = index + 1;
+      return FloorPlan(
+        id: '$buildingId-fl-$level',
+        levelNumber: level,
+        name: level == 1 ? 'Ground / Floor 1' : 'Floor $level',
+        zoneSummary: level == 1 ? 'Main Lobby, Reception' : 'Offices & Corridors',
+        exitCount: 2,
+        equipmentCount: 2,
+      );
+    });
+  }
+}
+
 class BuildingProfile {
   const BuildingProfile({
     required this.id,
@@ -27,6 +102,7 @@ class BuildingProfile {
     required this.equipmentCount,
     required this.planStatus,
     this.notes = '',
+    this.floorPlans = const [],
     required this.updatedAt,
   });
 
@@ -41,7 +117,11 @@ class BuildingProfile {
   final int equipmentCount;
   final PlanStatus planStatus;
   final String notes;
+  final List<FloorPlan> floorPlans;
   final DateTime updatedAt;
+
+  List<FloorPlan> get resolvedFloors =>
+      floorPlans.isNotEmpty ? floorPlans : FloorPlan.generateDefaults(floors, id);
 
   BuildingProfile copyWith({
     String? id,
@@ -55,6 +135,7 @@ class BuildingProfile {
     int? equipmentCount,
     PlanStatus? planStatus,
     String? notes,
+    List<FloorPlan>? floorPlans,
     DateTime? updatedAt,
   }) {
     return BuildingProfile(
@@ -69,6 +150,7 @@ class BuildingProfile {
       equipmentCount: equipmentCount ?? this.equipmentCount,
       planStatus: planStatus ?? this.planStatus,
       notes: notes ?? this.notes,
+      floorPlans: floorPlans ?? this.floorPlans,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -85,21 +167,35 @@ class BuildingProfile {
         'equipmentCount': equipmentCount,
         'planStatus': planStatus.name,
         'notes': notes,
+        'floorPlans': resolvedFloors.map((f) => f.toJson()).toList(),
         'updatedAt': updatedAt.toIso8601String(),
       };
 
-  factory BuildingProfile.fromJson(Map<String, dynamic> json) => BuildingProfile(
-        id: (json['id'] as String?) ?? '',
-        name: (json['name'] as String?) ?? '',
-        type: (json['type'] as String?) ?? 'Office',
-        address: (json['address'] as String?) ?? '',
-        floors: (json['floors'] as int?) ?? 1,
-        maxOccupancy: (json['maxOccupancy'] as int?) ?? 50,
-        exitCount: (json['exitCount'] as int?) ?? 2,
-        routeCount: (json['routeCount'] as int?) ?? 1,
-        equipmentCount: (json['equipmentCount'] as int?) ?? 2,
-        planStatus: PlanStatus.fromName(json['planStatus'] as String?),
-        notes: (json['notes'] as String?) ?? '',
-        updatedAt: DateTime.tryParse((json['updatedAt'] as String?) ?? '') ?? DateTime.now(),
-      );
+  factory BuildingProfile.fromJson(Map<String, dynamic> json) {
+    final id = (json['id'] as String?) ?? '';
+    final floorsCount = (json['floors'] as int?) ?? 1;
+    final rawFloors = json['floorPlans'] as List<dynamic>?;
+    final parsedFloors = rawFloors == null
+        ? FloorPlan.generateDefaults(floorsCount, id)
+        : rawFloors
+            .whereType<Map<String, dynamic>>()
+            .map(FloorPlan.fromJson)
+            .toList();
+
+    return BuildingProfile(
+      id: id,
+      name: (json['name'] as String?) ?? '',
+      type: (json['type'] as String?) ?? 'Office',
+      address: (json['address'] as String?) ?? '',
+      floors: parsedFloors.isNotEmpty ? parsedFloors.length : floorsCount,
+      maxOccupancy: (json['maxOccupancy'] as int?) ?? 50,
+      exitCount: (json['exitCount'] as int?) ?? 2,
+      routeCount: (json['routeCount'] as int?) ?? 1,
+      equipmentCount: (json['equipmentCount'] as int?) ?? 2,
+      planStatus: PlanStatus.fromName(json['planStatus'] as String?),
+      notes: (json['notes'] as String?) ?? '',
+      floorPlans: parsedFloors,
+      updatedAt: DateTime.tryParse((json['updatedAt'] as String?) ?? '') ?? DateTime.now(),
+    );
+  }
 }

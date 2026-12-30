@@ -132,4 +132,38 @@ void main() {
 
     expect(find.text('Welcome Back'), findsOneWidget);
   });
+
+  testWidgets('User can add multiple floors to a building', (tester) async {
+    await tester.pumpWidget(
+      const EvacuationFlowApp(initialStage: AppStage.home),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Buildings'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Manage floors').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Main Corporate Tower • Floors'), findsOneWidget);
+
+    await tester.tap(find.text('Add Floor'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(1), 'Rooftop Helipad');
+    await tester.enterText(fields.at(2), 'Emergency Landing Zone');
+
+    await tester.ensureVisible(find.text('Save Floor'));
+    await tester.tap(find.text('Save Floor'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rooftop Helipad'), findsOneWidget);
+    expect(find.textContaining('7 Floors configured'), findsOneWidget);
+  });
 }

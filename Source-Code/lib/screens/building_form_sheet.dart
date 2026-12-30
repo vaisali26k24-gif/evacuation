@@ -82,18 +82,25 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
     final occupancy = int.tryParse(_occupancyController.text.trim()) ?? 50;
     final exits = int.tryParse(_exitsController.text.trim()) ?? 2;
 
+    final id = existing?.id ?? 'bld-${DateTime.now().microsecondsSinceEpoch}';
+    final existingFloors = existing?.resolvedFloors ?? const <FloorPlan>[];
+    final floorPlans = existingFloors.isNotEmpty
+        ? existingFloors
+        : FloorPlan.generateDefaults(floors, id);
+
     final profile = BuildingProfile(
-      id: existing?.id ?? 'bld-${DateTime.now().microsecondsSinceEpoch}',
+      id: id,
       name: _nameController.text.trim(),
       type: _selectedType,
       address: _addressController.text.trim(),
-      floors: floors,
+      floors: existingFloors.isNotEmpty ? floorPlans.length : floors,
       maxOccupancy: occupancy,
       exitCount: exits,
       routeCount: existing?.routeCount ?? (exits > 1 ? exits - 1 : 1),
       equipmentCount: existing?.equipmentCount ?? (floors * 2),
       planStatus: _selectedStatus,
       notes: _notesController.text.trim(),
+      floorPlans: floorPlans,
       updatedAt: DateTime.now(),
     );
 

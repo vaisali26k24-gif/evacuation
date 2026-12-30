@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/building_profile.dart';
 import '../theme/app_theme.dart';
+import 'building_floors_screen.dart';
 import 'building_form_sheet.dart';
 
 class BuildingsScreen extends StatefulWidget {
@@ -38,6 +39,17 @@ class _BuildingsScreenState extends State<BuildingsScreen> {
     if (updated != null) {
       widget.onUpdateBuilding(updated);
     }
+  }
+
+  void _openFloors(BuildingProfile building) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BuildingFloorsScreen(
+          building: building,
+          onUpdateBuilding: widget.onUpdateBuilding,
+        ),
+      ),
+    );
   }
 
   void _showBuildingDetails(BuildingProfile building) {
@@ -113,18 +125,27 @@ class _BuildingsScreenState extends State<BuildingsScreen> {
                   ),
                 ],
                 const SizedBox(height: 18),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    _openFloors(building);
+                  },
+                  icon: const Icon(Icons.layers_outlined),
+                  label: const Text('Manage Floors'),
+                ),
+                const SizedBox(height: 10),
                 Row(
                   children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.of(sheetContext).pop();
-                          _openEditForm(building);
-                        },
-                        icon: const Icon(Icons.edit_outlined),
-                        label: const Text('Edit Profile'),
-                      ),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        _openEditForm(building);
+                      },
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Edit Profile'),
                     ),
+                  ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: FilledButton.icon(
@@ -263,6 +284,7 @@ class _BuildingsScreenState extends State<BuildingsScreen> {
                   child: _BuildingCard(
                     building: building,
                     onTap: () => _showBuildingDetails(building),
+                    onFloors: () => _openFloors(building),
                     onEdit: () => _openEditForm(building),
                   ),
                 ),
@@ -278,11 +300,13 @@ class _BuildingCard extends StatelessWidget {
   const _BuildingCard({
     required this.building,
     required this.onTap,
+    required this.onFloors,
     required this.onEdit,
   });
 
   final BuildingProfile building;
   final VoidCallback onTap;
+  final VoidCallback onFloors;
   final VoidCallback onEdit;
 
   @override
@@ -361,6 +385,11 @@ class _BuildingCard extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                  ),
+                  IconButton(
+                    tooltip: 'Manage floors',
+                    onPressed: onFloors,
+                    icon: const Icon(Icons.layers_outlined, size: 20, color: AppColors.modernBlue),
                   ),
                   IconButton(
                     tooltip: 'Edit building',
