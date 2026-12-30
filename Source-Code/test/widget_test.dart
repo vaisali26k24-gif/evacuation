@@ -194,4 +194,44 @@ void main() {
     );
     expect(find.text('Floor Information (6)'), findsOneWidget);
   });
+
+  testWidgets('User can upload floor plan or create manual layout', (tester) async {
+    await tester.pumpWidget(
+      const EvacuationFlowApp(initialStage: AppStage.home),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Buildings'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Manage floors').first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Floor plan layout').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create Layout Manually'), findsOneWidget);
+    expect(find.text('Upload Floor Plan'), findsOneWidget);
+
+    await tester.tap(find.text('Sample'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Upload Floor Plan'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('office_wing_blueprint.png'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Attached: office_wing_blueprint.png'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Uploaded + Manual'), findsOneWidget);
+  });
 }

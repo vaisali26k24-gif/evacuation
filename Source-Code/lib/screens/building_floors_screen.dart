@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/building_profile.dart';
 import '../theme/app_theme.dart';
+import 'floor_layout_screen.dart';
 
 class BuildingFloorsScreen extends StatefulWidget {
   const BuildingFloorsScreen({
@@ -84,6 +85,30 @@ class _BuildingFloorsScreenState extends State<BuildingFloorsScreen> {
     widget.onUpdateBuilding(updated);
   }
 
+  Future<void> _openFloorLayout(FloorPlan floor) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FloorLayoutScreen(
+          buildingName: _building.name,
+          floor: floor,
+          onSaveFloor: (savedFloor) {
+            final updatedFloors = _building.resolvedFloors
+                .map((f) => f.id == savedFloor.id ? savedFloor : f)
+                .toList();
+            final updated = _building.copyWith(
+              floorPlans: updatedFloors,
+              updatedAt: DateTime.now(),
+            );
+            if (mounted) {
+              setState(() => _building = updated);
+            }
+            widget.onUpdateBuilding(updated);
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final floors = _sortedFloors;
@@ -146,6 +171,7 @@ class _BuildingFloorsScreenState extends State<BuildingFloorsScreen> {
               padding: const EdgeInsets.only(bottom: 10),
               child: Card(
                 child: ListTile(
+                  onTap: () => _openFloorLayout(floor),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   leading: Container(
                     width: 44,
@@ -171,13 +197,23 @@ class _BuildingFloorsScreenState extends State<BuildingFloorsScreen> {
                     ),
                   ),
                   subtitle: Text(
-                    '${floor.zoneSummary.isEmpty ? 'General floor area' : floor.zoneSummary} • ${floor.exitCount} Exits • ${floor.equipmentCount} Gear',
+                    '${floor.zoneSummary.isEmpty ? 'General floor area' : floor.zoneSummary} • ${floor.layoutStatusLabel}',
                     style: const TextStyle(color: AppColors.mutedText, fontSize: 12),
                   ),
-                  trailing: IconButton(
-                    tooltip: 'Remove floor',
-                    onPressed: () => _removeFloor(floor),
-                    icon: const Icon(Icons.delete_outline_rounded, color: AppColors.emergencyRed),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Floor plan layout',
+                        onPressed: () => _openFloorLayout(floor),
+                        icon: const Icon(Icons.grid_on_rounded, color: AppColors.modernBlue),
+                      ),
+                      IconButton(
+                        tooltip: 'Remove floor',
+                        onPressed: () => _removeFloor(floor),
+                        icon: const Icon(Icons.delete_outline_rounded, color: AppColors.emergencyRed),
+                      ),
+                    ],
                   ),
                 ),
               ),

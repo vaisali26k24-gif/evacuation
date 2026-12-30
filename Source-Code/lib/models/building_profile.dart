@@ -14,6 +14,25 @@ enum PlanStatus {
   }
 }
 
+enum LayoutCellType {
+  empty('Clear'),
+  wall('Wall'),
+  corridor('Corridor'),
+  exit('Exit'),
+  stairs('Stairs'),
+  extinguisher('Gear');
+
+  const LayoutCellType(this.label);
+  final String label;
+
+  static LayoutCellType fromName(String? value) {
+    return LayoutCellType.values.firstWhere(
+      (type) => type.name == value,
+      orElse: () => LayoutCellType.empty,
+    );
+  }
+}
+
 class FloorPlan {
   const FloorPlan({
     required this.id,
@@ -22,6 +41,11 @@ class FloorPlan {
     this.zoneSummary = '',
     this.exitCount = 2,
     this.equipmentCount = 2,
+    this.uploadedPlanName,
+    this.uploadedPlanSource,
+    this.layoutCols = 8,
+    this.layoutRows = 6,
+    this.layoutCells = const [],
   });
 
   final String id;
@@ -30,6 +54,24 @@ class FloorPlan {
   final String zoneSummary;
   final int exitCount;
   final int equipmentCount;
+  final String? uploadedPlanName;
+  final String? uploadedPlanSource;
+  final int layoutCols;
+  final int layoutRows;
+  final List<LayoutCellType> layoutCells;
+
+  bool get hasUploadedPlan =>
+      uploadedPlanName != null && uploadedPlanName!.trim().isNotEmpty;
+
+  bool get hasManualLayout =>
+      layoutCells.any((cell) => cell != LayoutCellType.empty);
+
+  String get layoutStatusLabel {
+    if (hasUploadedPlan && hasManualLayout) return 'Uploaded + Manual';
+    if (hasUploadedPlan) return 'Uploaded: $uploadedPlanName';
+    if (hasManualLayout) return 'Manual Layout';
+    return 'No layout yet';
+  }
 
   String get badgeLabel {
     if (levelNumber == 0) return 'G';
@@ -44,6 +86,12 @@ class FloorPlan {
     String? zoneSummary,
     int? exitCount,
     int? equipmentCount,
+    String? uploadedPlanName,
+    String? uploadedPlanSource,
+    bool clearUploadedPlan = false,
+    int? layoutCols,
+    int? layoutRows,
+    List<LayoutCellType>? layoutCells,
   }) {
     return FloorPlan(
       id: id ?? this.id,
@@ -52,6 +100,11 @@ class FloorPlan {
       zoneSummary: zoneSummary ?? this.zoneSummary,
       exitCount: exitCount ?? this.exitCount,
       equipmentCount: equipmentCount ?? this.equipmentCount,
+      uploadedPlanName: clearUploadedPlan ? null : (uploadedPlanName ?? this.uploadedPlanName),
+      uploadedPlanSource: clearUploadedPlan ? null : (uploadedPlanSource ?? this.uploadedPlanSource),
+      layoutCols: layoutCols ?? this.layoutCols,
+      layoutRows: layoutRows ?? this.layoutRows,
+      layoutCells: layoutCells ?? this.layoutCells,
     );
   }
 
@@ -62,16 +115,31 @@ class FloorPlan {
         'zoneSummary': zoneSummary,
         'exitCount': exitCount,
         'equipmentCount': equipmentCount,
+        'uploadedPlanName': uploadedPlanName,
+        'uploadedPlanSource': uploadedPlanSource,
+        'layoutCols': layoutCols,
+        'layoutRows': layoutRows,
+        'layoutCells': layoutCells.map((c) => c.name).toList(),
       };
 
-  factory FloorPlan.fromJson(Map<String, dynamic> json) => FloorPlan(
-        id: (json['id'] as String?) ?? '',
-        levelNumber: (json['levelNumber'] as int?) ?? 1,
-        name: (json['name'] as String?) ?? 'Floor 1',
-        zoneSummary: (json['zoneSummary'] as String?) ?? '',
-        exitCount: (json['exitCount'] as int?) ?? 2,
-        equipmentCount: (json['equipmentCount'] as int?) ?? 2,
-      );
+  factory FloorPlan.fromJson(Map<String, dynamic> json) {
+    final rawCells = json['layoutCells'] as List<dynamic>?;
+    return FloorPlan(
+      id: (json['id'] as String?) ?? '',
+      levelNumber: (json['levelNumber'] as int?) ?? 1,
+      name: (json['name'] as String?) ?? 'Floor 1',
+      zoneSummary: (json['zoneSummary'] as String?) ?? '',
+      exitCount: (json['exitCount'] as int?) ?? 2,
+      equipmentCount: (json['equipmentCount'] as int?) ?? 2,
+      uploadedPlanName: json['uploadedPlanName'] as String?,
+      uploadedPlanSource: json['uploadedPlanSource'] as String?,
+      layoutCols: (json['layoutCols'] as int?) ?? 8,
+      layoutRows: (json['layoutRows'] as int?) ?? 6,
+      layoutCells: rawCells == null
+          ? const []
+          : rawCells.map((c) => LayoutCellType.fromName(c as String?)).toList(),
+    );
+  }
 
   static List<FloorPlan> generateDefaults(int count, String buildingId) {
     final safeCount = count < 1 ? 1 : count;

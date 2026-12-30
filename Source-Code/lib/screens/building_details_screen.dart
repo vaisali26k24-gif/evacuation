@@ -4,6 +4,7 @@ import '../models/building_profile.dart';
 import '../theme/app_theme.dart';
 import 'building_floors_screen.dart';
 import 'building_form_sheet.dart';
+import 'floor_layout_screen.dart';
 
 class BuildingDetailsScreen extends StatefulWidget {
   const BuildingDetailsScreen({
@@ -44,6 +45,30 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
         builder: (_) => BuildingFloorsScreen(
           building: _building,
           onUpdateBuilding: (updated) {
+            if (mounted) {
+              setState(() => _building = updated);
+            }
+            widget.onUpdateBuilding(updated);
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openFloorLayout(FloorPlan floor) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FloorLayoutScreen(
+          buildingName: _building.name,
+          floor: floor,
+          onSaveFloor: (savedFloor) {
+            final updatedFloors = _building.resolvedFloors
+                .map((f) => f.id == savedFloor.id ? savedFloor : f)
+                .toList();
+            final updated = _building.copyWith(
+              floorPlans: updatedFloors,
+              updatedAt: DateTime.now(),
+            );
             if (mounted) {
               setState(() => _building = updated);
             }
@@ -303,6 +328,7 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
               padding: const EdgeInsets.only(bottom: 10),
               child: Card(
                 child: ListTile(
+                  onTap: () => _openFloorLayout(floor),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   leading: Container(
                     width: 42,
@@ -328,9 +354,10 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
                     ),
                   ),
                   subtitle: Text(
-                    '${floor.zoneSummary.isEmpty ? 'General floor area' : floor.zoneSummary} • ${floor.exitCount} Exits • ${floor.equipmentCount} Gear',
+                    '${floor.zoneSummary.isEmpty ? 'General floor area' : floor.zoneSummary} • ${floor.layoutStatusLabel}',
                     style: const TextStyle(color: AppColors.mutedText, fontSize: 12),
                   ),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.mutedText),
                 ),
               ),
             ),
