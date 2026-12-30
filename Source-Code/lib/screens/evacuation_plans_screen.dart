@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/building_profile.dart';
+import '../services/pdf_report_service.dart';
 import '../theme/app_theme.dart';
 import 'floor_layout_screen.dart';
+import 'history_screen.dart';
 
 class EvacuationPlansScreen extends StatefulWidget {
   const EvacuationPlansScreen({
@@ -20,6 +22,8 @@ class EvacuationPlansScreen extends StatefulWidget {
 
 class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
   String? _selectedBuildingId;
+  final _pdfReportService = PdfReportService();
+  final Set<String> _exportingBuildingIds = {};
 
   Future<void> _openFloorPlan(BuildingProfile building, FloorPlan floor) async {
     await Navigator.of(context).push(
@@ -41,6 +45,32 @@ class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
         ),
       ),
     );
+  }
+
+  void _openPlanHistory() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const HistoryScreen()),
+    );
+  }
+
+  Future<void> _exportBuildingReport(BuildingProfile building) async {
+    setState(() => _exportingBuildingIds.add(building.id));
+    try {
+      await _pdfReportService.exportBuildingReport(building);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('PDF report is ready to save or share.')),
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to export PDF report: $error')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _exportingBuildingIds.remove(building.id));
+      }
+    }
   }
 
   Future<void> _openEmergencyPlanForm(
@@ -151,6 +181,22 @@ class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
                       color: AppColors.slateText,
                     ),
                   ),
+                ),
+                IconButton(
+                  tooltip: 'Download PDF report',
+                  onPressed: _exportingBuildingIds.contains(building.id)
+                      ? null
+                      : () => _exportBuildingReport(building),
+                  icon: _exportingBuildingIds.contains(building.id)
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(
+                          Icons.picture_as_pdf_outlined,
+                          color: AppColors.emergencyRed,
+                        ),
                 ),
                 TextButton.icon(
                   onPressed: canAddPlan
@@ -324,7 +370,7 @@ class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    ..._instructionsFor(plan.scenario).map(
+                    ...plan.scenario.instructions.map(
                       (instruction) => Padding(
                         padding: const EdgeInsets.only(bottom: 3),
                         child: Text(
@@ -343,26 +389,6 @@ class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
         ],
       ),
     );
-  }
-
-  List<String> _instructionsFor(EmergencyScenario scenario) {
-    return switch (scenario) {
-      EmergencyScenario.fire => const [
-        'Use marked stairs; do not use elevators.',
-        'Stay low under smoke and use an alternative exit if the designated route is blocked.',
-        'Proceed to the assembly point and wait for instructions.',
-      ],
-      EmergencyScenario.earthquake => const [
-        'During shaking, Drop, Cover, and Hold On; evacuate after shaking stops.',
-        'Avoid damaged areas and elevators; use marked stairs and exits.',
-        'Proceed to the assembly point and report missing people.',
-      ],
-      EmergencyScenario.gasLeakage => const [
-        'Avoid flames and electrical switches; leave the suspected leak area.',
-        'Use an exit away from the leak when known and alert responders from outside.',
-        'Proceed to the assembly point and do not re-enter until cleared.',
-      ],
-    };
   }
 
   @override
@@ -395,6 +421,14 @@ class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w800,
                 color: AppColors.slateText,
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _openPlanHistory,
+                icon: const Icon(Icons.history_rounded),
+                label: const Text('Plan History'),
               ),
             ),
             const SizedBox(height: 4),

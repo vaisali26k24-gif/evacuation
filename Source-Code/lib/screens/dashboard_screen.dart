@@ -462,40 +462,95 @@ class _BuildingSummaryCard extends StatelessWidget {
 
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        leading: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: AppColors.lightGrey,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Icon(Icons.apartment_rounded, color: AppColors.modernBlue),
-        ),
-        title: Text(
-          building.name,
-          style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.slateText),
-        ),
-        subtitle: Text(
-          '${building.floors} Floors • ${building.exitCount} Exits • ${building.routeCount} Routes',
-          style: const TextStyle(color: AppColors.mutedText),
-        ),
-        trailing: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: badgeBg,
-            borderRadius: BorderRadius.circular(99),
-          ),
-          child: Text(
-            building.planStatus.label,
-            style: TextStyle(
-              color: badgeColor,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+      child: Column(
+        children: [
+          ListTile(
+            onTap: onTap,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            leading: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.lightGrey,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.apartment_rounded, color: AppColors.modernBlue),
+            ),
+            title: Text(
+              building.name,
+              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.slateText),
+            ),
+            subtitle: Text(
+              '${building.address}\n${building.type} • ${building.maxOccupancy} max occupants\n'
+              '${building.resolvedFloors.length} Floors • ${building.exitCount} Exits • '
+              '${building.routeCount} Routes',
+              style: const TextStyle(color: AppColors.mutedText),
+            ),
+            isThreeLine: true,
+            trailing: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: badgeBg,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Text(
+                building.planStatus.label,
+                style: TextStyle(
+                  color: badgeColor,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
-        ),
+          if (building.emergencyPlans.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Emergency plans: ${building.emergencyPlans.map((plan) => '${plan.scenario.label} (${plan.routeIds.length} routes)').join(' • ')}',
+                  style: const TextStyle(
+                    color: AppColors.deepBlue,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ExpansionTile(
+            title: const Text(
+              'Floor-wise exits & safety equipment',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+            ),
+            children: building.resolvedFloors.map((floor) {
+              final exits = floor.detectedExits;
+              final equipment = floor.resolvedMarkers
+                  .where((marker) => marker.category != SafetyCategory.exit)
+                  .toList();
+              return ListTile(
+                dense: true,
+                leading: CircleAvatar(
+                  radius: 15,
+                  backgroundColor: AppColors.softBlue,
+                  child: Text(
+                    floor.badgeLabel,
+                    style: const TextStyle(
+                      color: AppColors.modernBlue,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                title: Text(floor.name),
+                subtitle: Text(
+                  '${exits.length} exits • ${equipment.length} safety items\n'
+                  'Exits: ${exits.isEmpty ? 'None' : exits.map((marker) => marker.label).join(', ')}\n'
+                  'Equipment: ${equipment.isEmpty ? 'None' : equipment.map((marker) => marker.label).join(', ')}',
+                ),
+              );
+            }).toList(),
+          ),
+        ],
       ),
     );
   }

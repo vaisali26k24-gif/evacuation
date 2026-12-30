@@ -28,6 +28,24 @@ enum EmergencyScenario {
       orElse: () => EmergencyScenario.fire,
     );
   }
+
+  List<String> get instructions => switch (this) {
+    EmergencyScenario.fire => const [
+      'Use marked stairs; do not use elevators.',
+      'Stay low under smoke and use an alternative exit if the designated route is blocked.',
+      'Proceed to the assembly point and wait for instructions.',
+    ],
+    EmergencyScenario.earthquake => const [
+      'During shaking, Drop, Cover, and Hold On; evacuate after shaking stops.',
+      'Avoid damaged areas and elevators; use marked stairs and exits.',
+      'Proceed to the assembly point and report missing people.',
+    ],
+    EmergencyScenario.gasLeakage => const [
+      'Avoid flames and electrical switches; leave the suspected leak area.',
+      'Use an exit away from the leak when known and alert responders from outside.',
+      'Proceed to the assembly point and do not re-enter until cleared.',
+    ],
+  };
 }
 
 enum SafetyCategory {

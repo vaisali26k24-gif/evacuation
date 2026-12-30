@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:evacuation_flow/app.dart';
 import 'package:evacuation_flow/models/building_profile.dart';
+import 'package:evacuation_flow/services/building_service.dart';
+import 'package:evacuation_flow/services/pdf_report_service.dart';
 
 void main() {
   setUp(() {
@@ -81,6 +83,31 @@ void main() {
 
     expect(restored.scenario, EmergencyScenario.gasLeakage);
     expect(restored.routeIds, ['route-1', 'route-2']);
+  });
+
+  test('PDF report service generates a PDF document', () async {
+    final buildings = await BuildingService().loadBuildings();
+    final bytes = await PdfReportService().buildReport(buildings.first);
+
+    expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+  });
+
+  testWidgets('Dashboard shows floor-wise exits and safety equipment', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const EvacuationFlowApp(initialStage: AppStage.home),
+    );
+    await tester.pumpAndSettle();
+
+    final breakdown = find.text('Floor-wise exits & safety equipment').first;
+    await tester.ensureVisible(breakdown);
+    await tester.tap(breakdown);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ground / Floor 1'), findsOneWidget);
+    expect(find.textContaining('Primary Exit'), findsOneWidget);
+    expect(find.textContaining('ABC Fire Extinguisher'), findsOneWidget);
   });
 
   testWidgets('Splash transitions to onboarding on first launch', (
@@ -439,6 +466,16 @@ void main() {
       find.textContaining('Designated assembly point(s): Not designated'),
       findsOneWidget,
     );
+
+    await tester.tap(find.text('Plan History'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Evacuation Plan History'), findsOneWidget);
+    final savedVersion = find.byType(ExpansionTile).first;
+    await tester.tap(savedVersion);
+    await tester.pumpAndSettle();
+    expect(find.text('Fire Evacuation Plan'), findsOneWidget);
+    expect(find.textContaining('Room 203 → Primary Exit'), findsOneWidget);
   });
 
   testWidgets('Emergency Exit Management adds, edits, and deletes markers', (

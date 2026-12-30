@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'models/building_profile.dart';
@@ -11,6 +13,7 @@ import 'screens/profile_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/auth_service.dart';
 import 'services/building_service.dart';
+import 'services/evacuation_history_service.dart';
 import 'theme/app_theme.dart';
 
 enum AppStage { splash, onboarding, auth, home }
@@ -36,6 +39,7 @@ class EvacuationFlowApp extends StatefulWidget {
 class _EvacuationFlowAppState extends State<EvacuationFlowApp> {
   late final AuthService _authService;
   late final BuildingService _buildingService;
+  late final EvacuationHistoryService _historyService;
   late AppStage _stage;
   UserAccount? _currentUser;
   UserPreferences _preferences = const UserPreferences();
@@ -47,6 +51,7 @@ class _EvacuationFlowAppState extends State<EvacuationFlowApp> {
     super.initState();
     _authService = widget.authService ?? AuthService();
     _buildingService = widget.buildingService ?? BuildingService();
+    _historyService = EvacuationHistoryService();
     _stage = widget.initialStage;
     _loadInitialData();
   }
@@ -68,12 +73,26 @@ class _EvacuationFlowAppState extends State<EvacuationFlowApp> {
   }
 
   Future<void> _updateBuilding(BuildingProfile building) async {
+    final previous = _buildings.where((item) => item.id == building.id).firstOrNull;
+    final shouldRecordHistory = previous != null &&
+        _planningDataSignature(previous) != _planningDataSignature(building);
     final updated = _buildings
         .map((item) => item.id == building.id ? building : item)
         .toList();
     setState(() => _buildings = updated);
     await _buildingService.saveBuildings(updated);
+    if (shouldRecordHistory) {
+      await _historyService.recordBuilding(building);
+    }
   }
+
+  String _planningDataSignature(BuildingProfile building) => jsonEncode({
+        'floors': building.resolvedFloors.map((floor) => floor.toJson()).toList(),
+        'routes': building.evacuationRoutes.map((route) => route.toJson()).toList(),
+        'emergencyPlans': building.emergencyPlans
+            .map((plan) => plan.toJson())
+            .toList(),
+      });
 
   Future<void> _deleteBuilding(String id) async {
     final updated = _buildings.where((item) => item.id != id).toList();

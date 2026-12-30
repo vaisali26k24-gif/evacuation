@@ -31,6 +31,8 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.14.0
+  pdf: ^3.14.0
+  printing: ^6.0.0
   shared_preferences: ^2.5.3
 
 dev_dependencies:
