@@ -4,6 +4,7 @@ import '../models/building_profile.dart';
 import '../theme/app_theme.dart';
 import 'building_floors_screen.dart';
 import 'building_form_sheet.dart';
+import 'exit_management_screen.dart';
 import 'floor_layout_screen.dart';
 
 class BuildingDetailsScreen extends StatefulWidget {
@@ -37,6 +38,22 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
       setState(() => _building = updated);
       widget.onUpdateBuilding(updated);
     }
+  }
+
+  Future<void> _openExitsManager() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ExitManagementScreen(
+          building: _building,
+          onUpdateBuilding: (updated) {
+            if (mounted) {
+              setState(() => _building = updated);
+            }
+            widget.onUpdateBuilding(updated);
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _openFloors() async {
@@ -207,12 +224,22 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Text(
-            'Emergency Safety Details',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.slateText,
-                ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Emergency Safety Details',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.slateText,
+                    ),
+              ),
+              TextButton.icon(
+                onPressed: _openExitsManager,
+                icon: const Icon(Icons.exit_to_app_rounded, size: 18, color: AppColors.emergencyRed),
+                label: const Text('Exits & Gear'),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
           Row(

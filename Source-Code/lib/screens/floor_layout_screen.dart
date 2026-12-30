@@ -24,7 +24,7 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
   static const int _rows = 6;
 
   late List<LayoutCellType> _cells;
-  LayoutCellType _activeTool = LayoutCellType.wall;
+  LayoutCellType _activeTool = LayoutCellType.exit;
   bool _isUploadTab = false;
 
   late final TextEditingController _fileNameController;
@@ -71,6 +71,9 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
     next[3 * _cols + (_cols - 1)] = LayoutCellType.exit;
     next[1 * _cols + 1] = LayoutCellType.stairs;
     next[4 * _cols + 6] = LayoutCellType.extinguisher;
+    next[1 * _cols + 6] = LayoutCellType.firstAid;
+    next[4 * _cols + 1] = LayoutCellType.fireAlarm;
+    next[2 * _cols + 4] = LayoutCellType.assemblyPoint;
     setState(() => _cells = next);
   }
 
@@ -94,9 +97,39 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
     });
   }
 
+  List<SafetyMarker> _buildMarkersFromGrid() {
+    final gridMarkers = <SafetyMarker>[];
+    for (var i = 0; i < _cells.length; i++) {
+      final category = _cells[i].toSafetyCategory;
+      if (category == null) continue;
+      final r = (i ~/ _cols) + 1;
+      final c = (i % _cols) + 1;
+      gridMarkers.add(
+        SafetyMarker(
+          id: '${widget.floor.id}-grid-$r-$c',
+          category: category,
+          label: '${category.label} (R$r, C$c)',
+          location: '${widget.floor.name} • Row $r, Col $c',
+          row: r,
+          col: c,
+        ),
+      );
+    }
+
+    if (gridMarkers.isEmpty) {
+      return widget.floor.resolvedMarkers;
+    }
+
+    final customNonGrid = widget.floor.markers
+        .where((m) => m.row == null || m.col == null)
+        .toList();
+    return [...gridMarkers, ...customNonGrid];
+  }
+
   void _save() {
-    final exitCells = _cells.where((c) => c == LayoutCellType.exit).length;
-    final gearCells = _cells.where((c) => c == LayoutCellType.extinguisher).length;
+    final markers = _buildMarkersFromGrid();
+    final exitCount = markers.where((m) => m.category == SafetyCategory.exit).length;
+    final gearCount = markers.where((m) => m.category != SafetyCategory.exit).length;
     final cleanName = _fileNameController.text.trim();
     final cleanSource = _fileSourceController.text.trim();
 
@@ -107,8 +140,9 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
       layoutCols: _cols,
       layoutRows: _rows,
       layoutCells: _cells,
-      exitCount: exitCells > 0 ? exitCells : widget.floor.exitCount,
-      equipmentCount: gearCells > 0 ? gearCells : widget.floor.equipmentCount,
+      markers: markers,
+      exitCount: exitCount > 0 ? exitCount : widget.floor.exitCount,
+      equipmentCount: gearCount > 0 ? gearCount : widget.floor.equipmentCount,
     );
 
     widget.onSaveFloor(updated);
@@ -117,6 +151,20 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final placedExits = <String>[];
+    var safetyGearCount = 0;
+    for (var i = 0; i < _cells.length; i++) {
+      final cat = _cells[i].toSafetyCategory;
+      if (cat == null) continue;
+      if (cat == SafetyCategory.exit) {
+        final r = (i ~/ _cols) + 1;
+        final c = (i % _cols) + 1;
+        placedExits.add('R$r, C$c');
+      } else {
+        safetyGearCount++;
+      }
+    }
+
     return Scaffold(
       backgroundColor: AppColors.lightGrey,
       appBar: AppBar(
@@ -168,7 +216,7 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text(
-                          'Layout Tools',
+                          'Safety Markers & Layout Tools',
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: AppColors.slateText,
@@ -216,7 +264,7 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Tap cells to draw ${widget.floor.name} (${_cols}x$_rows)',
+                      'Tap cells to place exits & safety gear (${_cols}x$_rows)',
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         color: AppColors.mutedText,
@@ -263,6 +311,31 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
                           );
                         },
                       ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Auto-Detected Exits & Safety Gear',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.slateText,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      placedExits.isEmpty
+                          ? 'No exit markers placed on grid yet (using ${widget.floor.exitCount} default exits).'
+                          : 'Detected ${placedExits.length} Exits (${placedExits.join(', ')}) • $safetyGearCount Safety Gear markers',
+                      style: const TextStyle(color: AppColors.mutedText, fontSize: 12),
                     ),
                   ],
                 ),
@@ -398,6 +471,9 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
       LayoutCellType.exit => AppColors.emergencyRed,
       LayoutCellType.stairs => AppColors.deepBlue,
       LayoutCellType.extinguisher => AppColors.emergencyRed,
+      LayoutCellType.firstAid => AppColors.modernBlue,
+      LayoutCellType.fireAlarm => AppColors.emergencyRed,
+      LayoutCellType.assemblyPoint => AppColors.modernBlue,
     };
   }
 
@@ -409,6 +485,9 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
       LayoutCellType.exit => Icons.exit_to_app_rounded,
       LayoutCellType.stairs => Icons.stairs_outlined,
       LayoutCellType.extinguisher => Icons.fire_extinguisher_rounded,
+      LayoutCellType.firstAid => Icons.medical_services_outlined,
+      LayoutCellType.fireAlarm => Icons.campaign_outlined,
+      LayoutCellType.assemblyPoint => Icons.groups_outlined,
     };
   }
 }

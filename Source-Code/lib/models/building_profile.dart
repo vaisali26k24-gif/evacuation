@@ -14,16 +14,57 @@ enum PlanStatus {
   }
 }
 
+enum SafetyCategory {
+  exit('Emergency Exit'),
+  stairs('Staircase'),
+  extinguisher('Fire Extinguisher'),
+  firstAid('First Aid Kit'),
+  fireAlarm('Fire Alarm'),
+  assemblyPoint('Assembly Point');
+
+  const SafetyCategory(this.label);
+  final String label;
+
+  static SafetyCategory fromName(String? value) {
+    return SafetyCategory.values.firstWhere(
+      (category) => category.name == value,
+      orElse: () => SafetyCategory.exit,
+    );
+  }
+}
+
 enum LayoutCellType {
   empty('Clear'),
   wall('Wall'),
   corridor('Corridor'),
   exit('Exit'),
   stairs('Stairs'),
-  extinguisher('Gear');
+  extinguisher('Extinguisher'),
+  firstAid('First Aid'),
+  fireAlarm('Fire Alarm'),
+  assemblyPoint('Assembly');
 
   const LayoutCellType(this.label);
   final String label;
+
+  SafetyCategory? get toSafetyCategory => switch (this) {
+        LayoutCellType.exit => SafetyCategory.exit,
+        LayoutCellType.stairs => SafetyCategory.stairs,
+        LayoutCellType.extinguisher => SafetyCategory.extinguisher,
+        LayoutCellType.firstAid => SafetyCategory.firstAid,
+        LayoutCellType.fireAlarm => SafetyCategory.fireAlarm,
+        LayoutCellType.assemblyPoint => SafetyCategory.assemblyPoint,
+        _ => null,
+      };
+
+  static LayoutCellType fromSafetyCategory(SafetyCategory category) => switch (category) {
+        SafetyCategory.exit => LayoutCellType.exit,
+        SafetyCategory.stairs => LayoutCellType.stairs,
+        SafetyCategory.extinguisher => LayoutCellType.extinguisher,
+        SafetyCategory.firstAid => LayoutCellType.firstAid,
+        SafetyCategory.fireAlarm => LayoutCellType.fireAlarm,
+        SafetyCategory.assemblyPoint => LayoutCellType.assemblyPoint,
+      };
 
   static LayoutCellType fromName(String? value) {
     return LayoutCellType.values.firstWhere(
@@ -31,6 +72,66 @@ enum LayoutCellType {
       orElse: () => LayoutCellType.empty,
     );
   }
+}
+
+class SafetyMarker {
+  const SafetyMarker({
+    required this.id,
+    required this.category,
+    required this.label,
+    required this.location,
+    this.row,
+    this.col,
+    this.notes = '',
+  });
+
+  final String id;
+  final SafetyCategory category;
+  final String label;
+  final String location;
+  final int? row;
+  final int? col;
+  final String notes;
+
+  SafetyMarker copyWith({
+    String? id,
+    SafetyCategory? category,
+    String? label,
+    String? location,
+    int? row,
+    int? col,
+    String? notes,
+  }) {
+    return SafetyMarker(
+      id: id ?? this.id,
+      category: category ?? this.category,
+      label: label ?? this.label,
+      location: location ?? this.location,
+      row: row ?? this.row,
+      col: col ?? this.col,
+      notes: notes ?? this.notes,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'category': category.name,
+        'label': label,
+        'location': location,
+        'row': row,
+        'col': col,
+        'notes': notes,
+      };
+
+  factory SafetyMarker.fromJson(Map<String, dynamic> json) => SafetyMarker(
+        id: (json['id'] as String?) ?? '',
+        category: SafetyCategory.fromName(json['category'] as String?),
+        label: (json['label'] as String?) ?? '',
+        location: (json['location'] as String?) ?? '',
+        row: json['row'] as int?,
+        col: json['col'] as int?,
+        notes: (json['notes'] as String?) ?? '',
+      );
 }
 
 class FloorPlan {
@@ -46,6 +147,7 @@ class FloorPlan {
     this.layoutCols = 8,
     this.layoutRows = 6,
     this.layoutCells = const [],
+    this.markers = const [],
   });
 
   final String id;
@@ -59,12 +161,41 @@ class FloorPlan {
   final int layoutCols;
   final int layoutRows;
   final List<LayoutCellType> layoutCells;
+  final List<SafetyMarker> markers;
 
   bool get hasUploadedPlan =>
       uploadedPlanName != null && uploadedPlanName!.trim().isNotEmpty;
 
   bool get hasManualLayout =>
       layoutCells.any((cell) => cell != LayoutCellType.empty);
+
+  List<SafetyMarker> get resolvedMarkers {
+    if (markers.isNotEmpty) return markers;
+    return [
+      SafetyMarker(
+        id: '$id-mk-1',
+        category: SafetyCategory.exit,
+        label: 'Primary Exit',
+        location: '$name • North Corridor',
+      ),
+      SafetyMarker(
+        id: '$id-mk-2',
+        category: SafetyCategory.exit,
+        label: 'Secondary Exit',
+        location: '$name • South Stairwell',
+      ),
+      SafetyMarker(
+        id: '$id-mk-3',
+        category: SafetyCategory.extinguisher,
+        label: 'ABC Fire Extinguisher',
+        location: '$name • Main Hallway',
+      ),
+    ];
+  }
+
+  List<SafetyMarker> get detectedExits => resolvedMarkers
+      .where((m) => m.category == SafetyCategory.exit)
+      .toList();
 
   String get layoutStatusLabel {
     if (hasUploadedPlan && hasManualLayout) return 'Uploaded + Manual';
@@ -92,6 +223,7 @@ class FloorPlan {
     int? layoutCols,
     int? layoutRows,
     List<LayoutCellType>? layoutCells,
+    List<SafetyMarker>? markers,
   }) {
     return FloorPlan(
       id: id ?? this.id,
@@ -105,6 +237,7 @@ class FloorPlan {
       layoutCols: layoutCols ?? this.layoutCols,
       layoutRows: layoutRows ?? this.layoutRows,
       layoutCells: layoutCells ?? this.layoutCells,
+      markers: markers ?? this.markers,
     );
   }
 
@@ -120,10 +253,12 @@ class FloorPlan {
         'layoutCols': layoutCols,
         'layoutRows': layoutRows,
         'layoutCells': layoutCells.map((c) => c.name).toList(),
+        'markers': resolvedMarkers.map((m) => m.toJson()).toList(),
       };
 
   factory FloorPlan.fromJson(Map<String, dynamic> json) {
     final rawCells = json['layoutCells'] as List<dynamic>?;
+    final rawMarkers = json['markers'] as List<dynamic>?;
     return FloorPlan(
       id: (json['id'] as String?) ?? '',
       levelNumber: (json['levelNumber'] as int?) ?? 1,
@@ -138,6 +273,12 @@ class FloorPlan {
       layoutCells: rawCells == null
           ? const []
           : rawCells.map((c) => LayoutCellType.fromName(c as String?)).toList(),
+      markers: rawMarkers == null
+          ? const []
+          : rawMarkers
+              .whereType<Map<String, dynamic>>()
+              .map(SafetyMarker.fromJson)
+              .toList(),
     );
   }
 

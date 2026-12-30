@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import 'building_details_screen.dart';
 import 'building_floors_screen.dart';
 import 'building_form_sheet.dart';
+import 'exit_management_screen.dart';
 
 class BuildingsScreen extends StatefulWidget {
   const BuildingsScreen({
@@ -46,6 +47,17 @@ class _BuildingsScreenState extends State<BuildingsScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => BuildingFloorsScreen(
+          building: building,
+          onUpdateBuilding: widget.onUpdateBuilding,
+        ),
+      ),
+    );
+  }
+
+  void _openExitManagement(BuildingProfile building) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ExitManagementScreen(
           building: building,
           onUpdateBuilding: widget.onUpdateBuilding,
         ),
@@ -179,6 +191,7 @@ class _BuildingsScreenState extends State<BuildingsScreen> {
                     building: building,
                     onTap: () => _showBuildingDetails(building),
                     onFloors: () => _openFloors(building),
+                    onExits: () => _openExitManagement(building),
                     onEdit: () => _openEditForm(building),
                   ),
                 ),
@@ -195,12 +208,14 @@ class _BuildingCard extends StatelessWidget {
     required this.building,
     required this.onTap,
     required this.onFloors,
+    required this.onExits,
     required this.onEdit,
   });
 
   final BuildingProfile building;
   final VoidCallback onTap;
   final VoidCallback onFloors;
+  final VoidCallback onExits;
   final VoidCallback onEdit;
 
   @override
@@ -279,6 +294,11 @@ class _BuildingCard extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                  ),
+                  IconButton(
+                    tooltip: 'Manage exits & gear',
+                    onPressed: onExits,
+                    icon: const Icon(Icons.exit_to_app_rounded, size: 20, color: AppColors.emergencyRed),
                   ),
                   IconButton(
                     tooltip: 'Manage floors',

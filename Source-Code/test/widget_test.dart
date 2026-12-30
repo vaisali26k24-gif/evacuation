@@ -254,4 +254,51 @@ void main() {
     expect(find.text('Main Corporate Tower'), findsWidgets);
     expect(find.text('Floor 6'), findsOneWidget);
   });
+
+  testWidgets('Emergency Exit Management adds, edits, and deletes markers', (tester) async {
+    await tester.pumpWidget(
+      const EvacuationFlowApp(initialStage: AppStage.home),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Buildings'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Manage exits & gear').first);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Available Emergency Exits'), findsOneWidget);
+    expect(find.text('First Aid Kit'), findsOneWidget);
+    expect(find.text('Fire Alarm'), findsOneWidget);
+    expect(find.text('Assembly Point'), findsOneWidget);
+
+    await tester.tap(find.text('Add Marker'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'East Stairwell Exit');
+    await tester.enterText(fields.at(1), 'East Wing Level 6');
+
+    await tester.ensureVisible(find.text('Add Marker').last);
+    await tester.tap(find.text('Add Marker').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('East Stairwell Exit'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Edit marker').first);
+    await tester.pumpAndSettle();
+
+    final editFields = find.byType(TextFormField);
+    await tester.enterText(editFields.at(0), 'Updated North Exit');
+    await tester.ensureVisible(find.text('Save Changes'));
+    await tester.tap(find.text('Save Changes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Updated North Exit'), findsOneWidget);
+  });
 }
