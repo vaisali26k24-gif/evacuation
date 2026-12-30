@@ -82,12 +82,16 @@ void main() {
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'North Campus Annex');
     await tester.enterText(fields.at(1), '75 University Dr');
+    await tester.tap(find.text('School'));
+    await tester.enterText(fields.at(2), '4');
 
     await tester.ensureVisible(find.text('Save Building Profile'));
     await tester.tap(find.text('Save Building Profile'));
     await tester.pumpAndSettle();
 
     expect(find.text('North Campus Annex'), findsOneWidget);
+    expect(find.textContaining('School • 75 University Dr'), findsOneWidget);
+    expect(find.textContaining('4 Floors'), findsOneWidget);
   });
 
   testWidgets('User can view, edit, and delete profile and preferences', (tester) async {
