@@ -3,10 +3,53 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:evacuation_flow/app.dart';
+import 'package:evacuation_flow/models/building_profile.dart';
 
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+  test('Evacuation route path goes around mapped walls', () {
+    final floor = FloorPlan(
+      id: 'floor-1',
+      levelNumber: 1,
+      name: 'Floor 1',
+      layoutCols: 3,
+      layoutRows: 3,
+      layoutCells: [
+        LayoutCellType.corridor,
+        LayoutCellType.wall,
+        LayoutCellType.exit,
+        LayoutCellType.corridor,
+        LayoutCellType.corridor,
+        LayoutCellType.corridor,
+        LayoutCellType.wall,
+        LayoutCellType.wall,
+        LayoutCellType.wall,
+      ],
+      markers: const [
+        SafetyMarker(
+          id: 'exit-1',
+          category: SafetyCategory.exit,
+          label: 'North Exit',
+          location: 'Floor 1 • North',
+          row: 1,
+          col: 3,
+        ),
+      ],
+    );
+    const route = EvacuationRoutePlan(
+      id: 'route-1',
+      floorId: 'floor-1',
+      fromLocation: 'Room 101',
+      exitMarkerId: 'exit-1',
+      exitLabel: 'North Exit',
+      startRow: 1,
+      startCol: 1,
+    );
+
+    expect(route.findPathOnFloor(floor), [0, 3, 4, 5, 2]);
   });
 
   testWidgets('Splash transitions to onboarding on first launch', (tester) async {
@@ -253,6 +296,64 @@ void main() {
     expect(find.text('11 Total Floors • 3 Buildings'), findsOneWidget);
     expect(find.text('Main Corporate Tower'), findsWidgets);
     expect(find.text('Floor 6'), findsOneWidget);
+  });
+
+  testWidgets('User can create routes from different locations to exits', (tester) async {
+    await tester.pumpWidget(
+      const EvacuationFlowApp(initialStage: AppStage.home),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Routes'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Evacuation Routes'), findsOneWidget);
+    await tester.tap(find.text('Create Route'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byType(TextFormField),
+      'Room 203',
+    );
+    final firstStart = find.byKey(const ValueKey('route-origin-2-2'));
+    await tester.ensureVisible(firstStart);
+    await tester.tap(firstStart);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Create Route').last);
+    await tester.tap(find.text('Create Route').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Room 203'), findsOneWidget);
+    expect(find.textContaining('Emergency exit: Primary Exit'), findsOneWidget);
+
+    await tester.tap(find.text('Create Route'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField),
+      'West Laboratory',
+    );
+    final secondStart = find.byKey(const ValueKey('route-origin-3-3'));
+    await tester.ensureVisible(secondStart);
+    await tester.tap(secondStart);
+    await tester.pumpAndSettle();
+
+    final dropdowns = find.byType(DropdownButtonFormField<String>);
+    await tester.ensureVisible(dropdowns.at(2));
+    await tester.tap(dropdowns.at(2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Secondary Exit').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Create Route').last);
+    await tester.tap(find.text('Create Route').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('West Laboratory'), findsOneWidget);
+    expect(find.textContaining('Emergency exit: Secondary Exit'), findsOneWidget);
   });
 
   testWidgets('Emergency Exit Management adds, edits, and deletes markers', (tester) async {

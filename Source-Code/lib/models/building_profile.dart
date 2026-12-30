@@ -298,6 +298,119 @@ class FloorPlan {
   }
 }
 
+class EvacuationRoutePlan {
+  const EvacuationRoutePlan({
+    required this.id,
+    required this.floorId,
+    required this.fromLocation,
+    required this.exitMarkerId,
+    required this.exitLabel,
+    this.startRow,
+    this.startCol,
+  });
+
+  final String id;
+  final String floorId;
+  final String fromLocation;
+  final String exitMarkerId;
+  final String exitLabel;
+  final int? startRow;
+  final int? startCol;
+
+  List<int>? findPathOnFloor(FloorPlan floor) {
+    final cols = floor.layoutCols;
+    final rows = floor.layoutRows;
+    final total = cols * rows;
+    final exits = floor.detectedExits;
+    final destination = exits.where((exit) => exit.id == exitMarkerId).firstOrNull;
+    final originRow = startRow;
+    final originCol = startCol;
+    final destinationRow = destination?.row;
+    final destinationCol = destination?.col;
+
+    if (cols <= 0 ||
+        rows <= 0 ||
+        originRow == null ||
+        originCol == null ||
+        destinationRow == null ||
+        destinationCol == null ||
+        originRow < 1 ||
+        originRow > rows ||
+        originCol < 1 ||
+        originCol > cols ||
+        destinationRow < 1 ||
+        destinationRow > rows ||
+        destinationCol < 1 ||
+        destinationCol > cols) {
+      return null;
+    }
+
+    final cells = floor.layoutCells.length == total
+        ? floor.layoutCells
+        : List<LayoutCellType>.filled(total, LayoutCellType.empty);
+    final start = (originRow - 1) * cols + originCol - 1;
+    final goal = (destinationRow - 1) * cols + destinationCol - 1;
+    if (cells[start] == LayoutCellType.wall ||
+        cells[goal] == LayoutCellType.wall) {
+      return null;
+    }
+
+    final previous = List<int?>.filled(total, null);
+    final visited = List<bool>.filled(total, false);
+    final queue = <int>[start];
+    visited[start] = true;
+
+    for (var head = 0; head < queue.length && !visited[goal]; head++) {
+      final current = queue[head];
+      final row = current ~/ cols;
+      final col = current % cols;
+      final neighbors = <int>[
+        if (row > 0) current - cols,
+        if (row < rows - 1) current + cols,
+        if (col > 0) current - 1,
+        if (col < cols - 1) current + 1,
+      ];
+
+      for (final neighbor in neighbors) {
+        if (visited[neighbor] || cells[neighbor] == LayoutCellType.wall) {
+          continue;
+        }
+        visited[neighbor] = true;
+        previous[neighbor] = current;
+        queue.add(neighbor);
+      }
+    }
+
+    if (!visited[goal]) return null;
+    final path = <int>[];
+    for (int? cell = goal; cell != null; cell = previous[cell]) {
+      path.add(cell);
+    }
+    return path.reversed.toList();
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'floorId': floorId,
+        'fromLocation': fromLocation,
+        'exitMarkerId': exitMarkerId,
+        'exitLabel': exitLabel,
+        'startRow': startRow,
+        'startCol': startCol,
+      };
+
+  factory EvacuationRoutePlan.fromJson(Map<String, dynamic> json) =>
+      EvacuationRoutePlan(
+        id: (json['id'] as String?) ?? '',
+        floorId: (json['floorId'] as String?) ?? '',
+        fromLocation: (json['fromLocation'] as String?) ?? '',
+        exitMarkerId: (json['exitMarkerId'] as String?) ?? '',
+        exitLabel: (json['exitLabel'] as String?) ?? '',
+        startRow: json['startRow'] as int?,
+        startCol: json['startCol'] as int?,
+      );
+}
+
 class BuildingProfile {
   const BuildingProfile({
     required this.id,
@@ -312,6 +425,7 @@ class BuildingProfile {
     required this.planStatus,
     this.notes = '',
     this.floorPlans = const [],
+    this.evacuationRoutes = const [],
     required this.updatedAt,
   });
 
@@ -327,6 +441,7 @@ class BuildingProfile {
   final PlanStatus planStatus;
   final String notes;
   final List<FloorPlan> floorPlans;
+  final List<EvacuationRoutePlan> evacuationRoutes;
   final DateTime updatedAt;
 
   List<FloorPlan> get resolvedFloors =>
@@ -345,6 +460,7 @@ class BuildingProfile {
     PlanStatus? planStatus,
     String? notes,
     List<FloorPlan>? floorPlans,
+    List<EvacuationRoutePlan>? evacuationRoutes,
     DateTime? updatedAt,
   }) {
     return BuildingProfile(
@@ -360,6 +476,7 @@ class BuildingProfile {
       planStatus: planStatus ?? this.planStatus,
       notes: notes ?? this.notes,
       floorPlans: floorPlans ?? this.floorPlans,
+      evacuationRoutes: evacuationRoutes ?? this.evacuationRoutes,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -377,6 +494,7 @@ class BuildingProfile {
         'planStatus': planStatus.name,
         'notes': notes,
         'floorPlans': resolvedFloors.map((f) => f.toJson()).toList(),
+        'evacuationRoutes': evacuationRoutes.map((route) => route.toJson()).toList(),
         'updatedAt': updatedAt.toIso8601String(),
       };
 
@@ -384,6 +502,7 @@ class BuildingProfile {
     final id = (json['id'] as String?) ?? '';
     final floorsCount = (json['floors'] as int?) ?? 1;
     final rawFloors = json['floorPlans'] as List<dynamic>?;
+    final rawRoutes = json['evacuationRoutes'] as List<dynamic>?;
     final parsedFloors = rawFloors == null
         ? FloorPlan.generateDefaults(floorsCount, id)
         : rawFloors
@@ -404,6 +523,12 @@ class BuildingProfile {
       planStatus: PlanStatus.fromName(json['planStatus'] as String?),
       notes: (json['notes'] as String?) ?? '',
       floorPlans: parsedFloors,
+      evacuationRoutes: rawRoutes == null
+          ? const []
+          : rawRoutes
+              .whereType<Map<String, dynamic>>()
+              .map(EvacuationRoutePlan.fromJson)
+              .toList(),
       updatedAt: DateTime.tryParse((json['updatedAt'] as String?) ?? '') ?? DateTime.now(),
     );
   }

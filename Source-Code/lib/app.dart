@@ -4,11 +4,11 @@ import 'models/building_profile.dart';
 import 'screens/auth_screen.dart';
 import 'screens/buildings_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/evacuation_routes_screen.dart';
 import 'screens/evacuation_plans_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/splash_screen.dart';
-import 'screens/workspace_placeholder_screen.dart';
 import 'services/auth_service.dart';
 import 'services/building_service.dart';
 import 'theme/app_theme.dart';
@@ -268,15 +268,9 @@ class _HomeShell extends StatelessWidget {
         onUpdateBuilding: onUpdateBuilding,
         onDeleteBuilding: onDeleteBuilding,
       ),
-      const WorkspacePlaceholderScreen(
-        title: 'Evacuation Routes',
-        subtitle: 'Create and visualize clear emergency exit pathways.',
-        icon: Icons.alt_route_rounded,
-        highlights: [
-          'Map shortest-path evacuation routes per floor',
-          'Highlight hazard zones and blocked-corridor alternates',
-          'Preview building-wise evacuation maps',
-        ],
+      EvacuationRoutesScreen(
+        buildings: buildings,
+        onUpdateBuilding: onUpdateBuilding,
       ),
       EvacuationPlansScreen(
         buildings: buildings,
