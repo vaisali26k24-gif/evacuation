@@ -31,6 +31,10 @@ class BuildingService {
     );
   }
 
+  Future<void> clearAllBuildings() async {
+    await saveBuildings([]);
+  }
+
   List<BuildingProfile> _defaultBuildings() {
     final now = DateTime.now();
     return [

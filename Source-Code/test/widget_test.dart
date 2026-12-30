@@ -89,4 +89,43 @@ void main() {
 
     expect(find.text('North Campus Annex'), findsOneWidget);
   });
+
+  testWidgets('User can view, edit, and delete profile and preferences', (tester) async {
+    await tester.pumpWidget(
+      const EvacuationFlowApp(initialStage: AppStage.home),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Profile & Settings'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Profile & Settings'), findsOneWidget);
+    expect(find.text('Safety Lead'), findsWidgets);
+
+    await tester.tap(find.text('Edit Profile & Picture'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit Personal Profile'), findsOneWidget);
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Jordan Taylor');
+    await tester.ensureVisible(find.text('Save Profile'));
+    await tester.tap(find.text('Save Profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Jordan Taylor'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Delete Personal Profile'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete Personal Profile'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Delete Profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome Back'), findsOneWidget);
+  });
 }

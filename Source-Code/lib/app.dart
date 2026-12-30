@@ -5,6 +5,7 @@ import 'screens/auth_screen.dart';
 import 'screens/buildings_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/profile_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/workspace_placeholder_screen.dart';
 import 'services/auth_service.dart';
@@ -36,6 +37,7 @@ class _EvacuationFlowAppState extends State<EvacuationFlowApp> {
   late final BuildingService _buildingService;
   late AppStage _stage;
   UserAccount? _currentUser;
+  UserPreferences _preferences = const UserPreferences();
   List<BuildingProfile> _buildings = [];
   int _selectedIndex = 0;
 
@@ -45,13 +47,17 @@ class _EvacuationFlowAppState extends State<EvacuationFlowApp> {
     _authService = widget.authService ?? AuthService();
     _buildingService = widget.buildingService ?? BuildingService();
     _stage = widget.initialStage;
-    _loadBuildings();
+    _loadInitialData();
   }
 
-  Future<void> _loadBuildings() async {
-    final loaded = await _buildingService.loadBuildings();
+  Future<void> _loadInitialData() async {
+    final loadedBuildings = await _buildingService.loadBuildings();
+    final loadedPrefs = await _authService.loadPreferences();
     if (!mounted) return;
-    setState(() => _buildings = loaded);
+    setState(() {
+      _buildings = loadedBuildings;
+      _preferences = loadedPrefs;
+    });
   }
 
   Future<void> _addBuilding(BuildingProfile building) async {
@@ -72,6 +78,42 @@ class _EvacuationFlowAppState extends State<EvacuationFlowApp> {
     final updated = _buildings.where((item) => item.id != id).toList();
     setState(() => _buildings = updated);
     await _buildingService.saveBuildings(updated);
+  }
+
+  Future<void> _clearBuildings() async {
+    setState(() => _buildings = []);
+    await _buildingService.clearAllBuildings();
+  }
+
+  Future<AuthResult> _updateProfile(UserAccount updated) async {
+    final previousEmail = _currentUser?.email ?? updated.email;
+    final result = await _authService.updateProfile(
+      previousEmail: previousEmail,
+      updated: updated,
+    );
+    if (result.success && result.user != null && mounted) {
+      setState(() => _currentUser = result.user);
+    }
+    return result;
+  }
+
+  Future<void> _updatePreferences(UserPreferences preferences) async {
+    setState(() => _preferences = preferences);
+    await _authService.savePreferences(preferences);
+  }
+
+  Future<void> _deleteAccount() async {
+    final email = _currentUser?.email;
+    if (email != null && email.isNotEmpty) {
+      await _authService.deleteAccount(email);
+    } else {
+      await _authService.logout();
+    }
+    if (!mounted) return;
+    setState(() {
+      _currentUser = null;
+      _stage = AppStage.auth;
+    });
   }
 
   Future<void> _handleSplashFinished() async {
@@ -134,11 +176,21 @@ class _EvacuationFlowAppState extends State<EvacuationFlowApp> {
             onAuthenticated: _handleAuthenticated,
           ),
         AppStage.home => _HomeShell(
-            user: _currentUser,
+            user: _currentUser ??
+                const UserAccount(
+                  name: 'Safety Lead',
+                  email: 'lead@evacuationflow.app',
+                  password: '',
+                ),
+            preferences: _preferences,
             buildings: _buildings,
             onAddBuilding: _addBuilding,
             onUpdateBuilding: _updateBuilding,
             onDeleteBuilding: _deleteBuilding,
+            onClearBuildings: _clearBuildings,
+            onUpdateProfile: _updateProfile,
+            onUpdatePreferences: _updatePreferences,
+            onDeleteAccount: _deleteAccount,
             selectedIndex: _selectedIndex,
             onSelectIndex: (index) => setState(() => _selectedIndex = index),
             onLogout: _handleLogout,
@@ -151,23 +203,51 @@ class _EvacuationFlowAppState extends State<EvacuationFlowApp> {
 class _HomeShell extends StatelessWidget {
   const _HomeShell({
     required this.user,
+    required this.preferences,
     required this.buildings,
     required this.onAddBuilding,
     required this.onUpdateBuilding,
     required this.onDeleteBuilding,
+    required this.onClearBuildings,
+    required this.onUpdateProfile,
+    required this.onUpdatePreferences,
+    required this.onDeleteAccount,
     required this.selectedIndex,
     required this.onSelectIndex,
     required this.onLogout,
   });
 
-  final UserAccount? user;
+  final UserAccount user;
+  final UserPreferences preferences;
   final List<BuildingProfile> buildings;
   final ValueChanged<BuildingProfile> onAddBuilding;
   final ValueChanged<BuildingProfile> onUpdateBuilding;
   final ValueChanged<String> onDeleteBuilding;
+  final Future<void> Function() onClearBuildings;
+  final Future<AuthResult> Function(UserAccount updated) onUpdateProfile;
+  final ValueChanged<UserPreferences> onUpdatePreferences;
+  final Future<void> Function() onDeleteAccount;
   final int selectedIndex;
   final ValueChanged<int> onSelectIndex;
   final VoidCallback onLogout;
+
+  void _openProfile(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProfileScreen(
+          user: user,
+          preferences: preferences,
+          buildings: buildings,
+          onUpdateProfile: onUpdateProfile,
+          onUpdatePreferences: onUpdatePreferences,
+          onManageBuildings: () => onSelectIndex(1),
+          onClearBuildings: onClearBuildings,
+          onLogout: onLogout,
+          onDeleteAccount: onDeleteAccount,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -178,7 +258,7 @@ class _HomeShell extends StatelessWidget {
         onAddBuilding: onAddBuilding,
         onUpdateBuilding: onUpdateBuilding,
         onNavigateTab: onSelectIndex,
-        onLogout: onLogout,
+        onOpenProfile: () => _openProfile(context),
       ),
       BuildingsScreen(
         buildings: buildings,

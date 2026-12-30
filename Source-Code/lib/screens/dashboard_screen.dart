@@ -4,6 +4,7 @@ import '../models/building_profile.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/evacuation_logo.dart';
+import '../widgets/profile_avatar.dart';
 import 'building_form_sheet.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -14,7 +15,7 @@ class DashboardScreen extends StatelessWidget {
     required this.onAddBuilding,
     required this.onUpdateBuilding,
     required this.onNavigateTab,
-    required this.onLogout,
+    required this.onOpenProfile,
   });
 
   final UserAccount? user;
@@ -22,7 +23,7 @@ class DashboardScreen extends StatelessWidget {
   final ValueChanged<BuildingProfile> onAddBuilding;
   final ValueChanged<BuildingProfile> onUpdateBuilding;
   final ValueChanged<int> onNavigateTab;
-  final VoidCallback onLogout;
+  final VoidCallback onOpenProfile;
 
   Future<void> _openAddBuilding(BuildContext context) async {
     final created = await BuildingFormSheet.show(context);
@@ -74,14 +75,17 @@ class DashboardScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton.outlined(
-                tooltip: 'Sign out',
-                onPressed: onLogout,
-                style: IconButton.styleFrom(
-                  side: const BorderSide(color: AppColors.borderGrey),
-                  backgroundColor: AppColors.pureWhite,
+              InkWell(
+                borderRadius: BorderRadius.circular(99),
+                onTap: onOpenProfile,
+                child: Tooltip(
+                  message: 'Profile & Settings',
+                  child: ProfileAvatar(
+                    name: user?.name ?? 'Safety Lead',
+                    avatarId: user?.avatarId ?? 0,
+                    radius: 22,
+                  ),
                 ),
-                icon: const Icon(Icons.logout_rounded, size: 20, color: AppColors.slateText),
               ),
             ],
           ),
