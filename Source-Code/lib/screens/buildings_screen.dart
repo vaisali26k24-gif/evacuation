@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/building_profile.dart';
 import '../theme/app_theme.dart';
+import 'building_details_screen.dart';
 import 'building_floors_screen.dart';
 import 'building_form_sheet.dart';
 
@@ -53,121 +54,14 @@ class _BuildingsScreenState extends State<BuildingsScreen> {
   }
 
   void _showBuildingDetails(BuildingProfile building) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.pureWhite,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BuildingDetailsScreen(
+          building: building,
+          onUpdateBuilding: widget.onUpdateBuilding,
+          onDeleteBuilding: widget.onDeleteBuilding,
+        ),
       ),
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.softBlue,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(Icons.apartment_rounded, color: AppColors.modernBlue),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            building.name,
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                          ),
-                          Text(
-                            '${building.type} • ${building.address}',
-                            style: const TextStyle(color: AppColors.mutedText),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    _DetailChip(icon: Icons.layers_outlined, label: '${building.floors} Floors'),
-                    _DetailChip(icon: Icons.groups_outlined, label: '${building.maxOccupancy} Max'),
-                    _DetailChip(icon: Icons.exit_to_app_rounded, label: '${building.exitCount} Exits'),
-                    _DetailChip(icon: Icons.alt_route_rounded, label: '${building.routeCount} Routes'),
-                    _DetailChip(icon: Icons.fire_extinguisher_outlined, label: '${building.equipmentCount} Gear'),
-                  ],
-                ),
-                if (building.notes.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.lightGrey,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.borderGrey),
-                    ),
-                    child: Text(
-                      building.notes,
-                      style: const TextStyle(color: AppColors.slateText, height: 1.4),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 18),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.of(sheetContext).pop();
-                    _openFloors(building);
-                  },
-                  icon: const Icon(Icons.layers_outlined),
-                  label: const Text('Manage Floors'),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.of(sheetContext).pop();
-                        _openEditForm(building);
-                      },
-                      icon: const Icon(Icons.edit_outlined),
-                      label: const Text('Edit Profile'),
-                    ),
-                  ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: () {
-                          Navigator.of(sheetContext).pop();
-                          widget.onDeleteBuilding(building.id);
-                        },
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.emergencyRed,
-                          minimumSize: const Size(0, 44),
-                        ),
-                        icon: const Icon(Icons.delete_outline_rounded),
-                        label: const Text('Remove'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 
@@ -401,40 +295,6 @@ class _BuildingCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _DetailChip extends StatelessWidget {
-  const _DetailChip({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: AppColors.lightGrey,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.borderGrey),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: AppColors.modernBlue),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 12,
-              color: AppColors.slateText,
-            ),
-          ),
-        ],
       ),
     );
   }

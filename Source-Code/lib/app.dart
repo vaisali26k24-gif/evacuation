@@ -257,6 +257,7 @@ class _HomeShell extends StatelessWidget {
         buildings: buildings,
         onAddBuilding: onAddBuilding,
         onUpdateBuilding: onUpdateBuilding,
+        onDeleteBuilding: onDeleteBuilding,
         onNavigateTab: onSelectIndex,
         onOpenProfile: () => _openProfile(context),
       ),

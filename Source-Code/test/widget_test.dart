@@ -166,4 +166,32 @@ void main() {
     expect(find.text('Rooftop Helipad'), findsOneWidget);
     expect(find.textContaining('7 Floors configured'), findsOneWidget);
   });
+
+  testWidgets('Building details page displays floor info and emergency safety details', (tester) async {
+    await tester.pumpWidget(
+      const EvacuationFlowApp(initialStage: AppStage.home),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Buildings'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Main Corporate Tower'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Building Details'), findsOneWidget);
+    expect(find.text('Emergency Safety Details'), findsOneWidget);
+    expect(find.text('Safety Protocols & Assembly Notes'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Floor Information (6)'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Floor Information (6)'), findsOneWidget);
+  });
 }

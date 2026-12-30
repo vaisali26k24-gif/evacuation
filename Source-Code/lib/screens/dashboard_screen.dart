@@ -5,6 +5,7 @@ import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/evacuation_logo.dart';
 import '../widgets/profile_avatar.dart';
+import 'building_details_screen.dart';
 import 'building_form_sheet.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -14,6 +15,7 @@ class DashboardScreen extends StatelessWidget {
     required this.buildings,
     required this.onAddBuilding,
     required this.onUpdateBuilding,
+    required this.onDeleteBuilding,
     required this.onNavigateTab,
     required this.onOpenProfile,
   });
@@ -22,6 +24,7 @@ class DashboardScreen extends StatelessWidget {
   final List<BuildingProfile> buildings;
   final ValueChanged<BuildingProfile> onAddBuilding;
   final ValueChanged<BuildingProfile> onUpdateBuilding;
+  final ValueChanged<String> onDeleteBuilding;
   final ValueChanged<int> onNavigateTab;
   final VoidCallback onOpenProfile;
 
@@ -32,11 +35,16 @@ class DashboardScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _openEditBuilding(BuildContext context, BuildingProfile building) async {
-    final updated = await BuildingFormSheet.show(context, existing: building);
-    if (updated != null) {
-      onUpdateBuilding(updated);
-    }
+  void _openBuildingDetails(BuildContext context, BuildingProfile building) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BuildingDetailsScreen(
+          building: building,
+          onUpdateBuilding: onUpdateBuilding,
+          onDeleteBuilding: onDeleteBuilding,
+        ),
+      ),
+    );
   }
 
   @override
@@ -308,7 +316,7 @@ class DashboardScreen extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 10),
                     child: _BuildingSummaryCard(
                       building: building,
-                      onTap: () => _openEditBuilding(context, building),
+                      onTap: () => _openBuildingDetails(context, building),
                     ),
                   ),
                 ),
