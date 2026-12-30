@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_translations.dart';
 import '../models/building_profile.dart';
+import '../services/evacuation_analysis_service.dart';
 import '../theme/app_theme.dart';
 import 'building_floors_screen.dart';
 import 'building_form_sheet.dart';
@@ -128,6 +130,7 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
   Widget build(BuildContext context) {
     final floors = List<FloorPlan>.from(_building.resolvedFloors)
       ..sort((a, b) => b.levelNumber.compareTo(a.levelNumber));
+    final analysisIssues = const EvacuationAnalysisService().analyze(_building);
 
     final (statusColor, statusBg) = switch (_building.planStatus) {
       PlanStatus.verified => (AppColors.modernBlue, AppColors.softBlue),
@@ -136,7 +139,7 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
     };
 
     return Scaffold(
-      backgroundColor: AppColors.lightGrey,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Building Details'),
         actions: [
@@ -148,7 +151,10 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
           IconButton(
             tooltip: 'Delete building',
             onPressed: _confirmDelete,
-            icon: const Icon(Icons.delete_outline_rounded, color: AppColors.emergencyRed),
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              color: AppColors.emergencyRed,
+            ),
           ),
         ],
       ),
@@ -182,7 +188,8 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
                           children: [
                             Text(
                               _building.name,
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(
                                     fontWeight: FontWeight.w800,
                                     color: AppColors.slateText,
                                   ),
@@ -190,7 +197,9 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
                             const SizedBox(height: 2),
                             Text(
                               _building.address,
-                              style: const TextStyle(color: AppColors.mutedText),
+                              style: const TextStyle(
+                                color: AppColors.mutedText,
+                              ),
                             ),
                           ],
                         ),
@@ -203,12 +212,14 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
                     runSpacing: 8,
                     children: [
                       _TagChip(
-                        label: _building.type,
+                        label: context.tr(_building.type),
                         color: AppColors.modernBlue,
                         background: AppColors.softBlue,
                       ),
                       _TagChip(
-                        label: 'Plan: ${_building.planStatus.label}',
+                        label: context.tr(
+                          'Plan: ${_building.planStatus.label}',
+                        ),
                         color: statusColor,
                         background: statusBg,
                       ),
@@ -228,15 +239,19 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Emergency Safety Details',
+                context.tr('Emergency Safety Details'),
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.slateText,
-                    ),
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.slateText,
+                ),
               ),
               TextButton.icon(
                 onPressed: _openExitsManager,
-                icon: const Icon(Icons.exit_to_app_rounded, size: 18, color: AppColors.emergencyRed),
+                icon: const Icon(
+                  Icons.exit_to_app_rounded,
+                  size: 18,
+                  color: AppColors.emergencyRed,
+                ),
                 label: const Text('Exits & Gear'),
               ),
             ],
@@ -247,7 +262,7 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
               Expanded(
                 child: _SafetyStatCard(
                   icon: Icons.exit_to_app_rounded,
-                  label: 'Emergency Exits',
+                  label: context.tr('Emergency Exits'),
                   value: '${_building.exitCount}',
                   accent: AppColors.emergencyRed,
                 ),
@@ -256,7 +271,7 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
               Expanded(
                 child: _SafetyStatCard(
                   icon: Icons.alt_route_rounded,
-                  label: 'Evacuation Routes',
+                  label: context.tr('Evacuation Routes'),
                   value: '${_building.routeCount}',
                   accent: AppColors.modernBlue,
                 ),
@@ -269,7 +284,7 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
               Expanded(
                 child: _SafetyStatCard(
                   icon: Icons.fire_extinguisher_rounded,
-                  label: 'Safety Equipment',
+                  label: context.tr('Safety Equipment'),
                   value: '${_building.equipmentCount}',
                   accent: AppColors.emergencyRed,
                 ),
@@ -278,7 +293,7 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
               Expanded(
                 child: _SafetyStatCard(
                   icon: Icons.layers_outlined,
-                  label: 'Total Floors',
+                  label: context.tr('Total Floors'),
                   value: '${floors.length}',
                   accent: AppColors.modernBlue,
                 ),
@@ -293,12 +308,131 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    children: const [
-                      Icon(Icons.health_and_safety_outlined, color: AppColors.emergencyRed, size: 20),
-                      SizedBox(width: 8),
+                    children: [
+                      const Icon(
+                        Icons.insights_rounded,
+                        color: AppColors.modernBlue,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          context.tr('Smart Evacuation Analysis'),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.slateText,
+                          ),
+                        ),
+                      ),
                       Text(
-                        'Safety Protocols & Assembly Notes',
-                        style: TextStyle(
+                        '${analysisIssues.length} '
+                        '${context.tr('findings')}',
+                        style: const TextStyle(
+                          color: AppColors.mutedText,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    context.tr(
+                      'Automated checks use the saved floor maps and routes. '
+                      'Have a qualified safety professional verify every plan.',
+                    ),
+                    style: TextStyle(
+                      color: AppColors.mutedText,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                  if (analysisIssues.isEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      context.tr(
+                        'No common layout or planning gaps were detected.',
+                      ),
+                      style: TextStyle(
+                        color: AppColors.modernBlue,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 8),
+                    ...analysisIssues.map((issue) {
+                      final isCritical =
+                          issue.severity == EvacuationIssueSeverity.critical;
+                      final color = isCritical
+                          ? AppColors.emergencyRed
+                          : AppColors.mutedText;
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              isCritical
+                                  ? Icons.error_outline_rounded
+                                  : Icons.warning_amber_rounded,
+                              color: color,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    issue.floorName == null
+                                        ? context.tr(issue.title)
+                                        : '${issue.floorName}: '
+                                              '${context.tr(issue.title)}',
+                                    style: TextStyle(
+                                      color: color,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    context.tr(issue.details),
+                                    style: const TextStyle(
+                                      color: AppColors.mutedText,
+                                      fontSize: 12,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.health_and_safety_outlined,
+                        color: AppColors.emergencyRed,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        context.tr('Safety Protocols & Assembly Notes'),
+                        style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           color: AppColors.slateText,
                         ),
@@ -308,23 +442,30 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
                   const SizedBox(height: 10),
                   Text(
                     _building.notes.isEmpty
-                        ? 'No custom emergency notes recorded. Ensure primary exits, fire extinguishers, and muster assembly points are verified.'
+                        ? context.tr(
+                            'No custom emergency notes recorded. Ensure primary exits, fire extinguishers, and muster assembly points are verified.',
+                          )
                         : _building.notes,
-                    style: const TextStyle(color: AppColors.mutedText, height: 1.45),
+                    style: const TextStyle(
+                      color: AppColors.mutedText,
+                      height: 1.45,
+                    ),
                   ),
                   const SizedBox(height: 14),
-                  const _ReadinessRow(
-                    label: 'Primary & Secondary Exits Marked',
+                  _ReadinessRow(
+                    label: context.tr('Primary & Secondary Exits Marked'),
                     active: true,
                   ),
                   const SizedBox(height: 6),
                   _ReadinessRow(
-                    label: 'Fire Extinguishers & Safety Gear Assigned',
+                    label: context.tr(
+                      'Fire Extinguishers & Safety Gear Assigned',
+                    ),
                     active: _building.equipmentCount > 0,
                   ),
                   const SizedBox(height: 6),
                   _ReadinessRow(
-                    label: 'Evacuation Plan Verified',
+                    label: context.tr('Evacuation Plan Verified'),
                     active: _building.planStatus == PlanStatus.verified,
                   ),
                 ],
@@ -336,16 +477,16 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Floor Information (${floors.length})',
+                '${context.tr('Floor Information')} (${floors.length})',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.slateText,
-                    ),
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.slateText,
+                ),
               ),
               TextButton.icon(
                 onPressed: _openFloors,
                 icon: const Icon(Icons.layers_outlined, size: 18),
-                label: const Text('Manage Floors'),
+                label: Text(context.tr('Manage Floors')),
               ),
             ],
           ),
@@ -356,7 +497,10 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
               child: Card(
                 child: ListTile(
                   onTap: () => _openFloorLayout(floor),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
                   leading: Container(
                     width: 42,
                     height: 42,
@@ -382,9 +526,15 @@ class _BuildingDetailsScreenState extends State<BuildingDetailsScreen> {
                   ),
                   subtitle: Text(
                     '${floor.zoneSummary.isEmpty ? 'General floor area' : floor.zoneSummary} • ${floor.layoutStatusLabel}',
-                    style: const TextStyle(color: AppColors.mutedText, fontSize: 12),
+                    style: const TextStyle(
+                      color: AppColors.mutedText,
+                      fontSize: 12,
+                    ),
                   ),
-                  trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.mutedText),
+                  trailing: const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.mutedText,
+                  ),
                 ),
               ),
             ),

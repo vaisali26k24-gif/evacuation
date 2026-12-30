@@ -182,7 +182,7 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.lightGrey,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('${widget.floor.name} • Floor Plan'),
         actions: [

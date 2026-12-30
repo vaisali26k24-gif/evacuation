@@ -1,7 +1,10 @@
 import 'dart:convert';
 
+import 'package:flutter_localizations/flutter_localizations.dart'
+    as flutter_localizations;
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/app_translations.dart';
 import 'models/building_profile.dart';
 import 'screens/auth_screen.dart';
 import 'screens/buildings_screen.dart';
@@ -182,7 +185,11 @@ class _EvacuationFlowAppState extends State<EvacuationFlowApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.light,
+      themeMode: _preferences.darkMode ? ThemeMode.dark : ThemeMode.light,
+      locale: Locale(_preferences.languageCode),
+      supportedLocales: const [Locale('en'), Locale('ta')],
+      localizationsDelegates:
+          flutter_localizations.GlobalMaterialLocalizations.delegates,
       home: switch (_stage) {
         AppStage.splash => SplashScreen(
             duration: widget.splashDuration,
@@ -302,28 +309,40 @@ class _HomeShell extends StatelessWidget {
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
         onDestinationSelected: onSelectIndex,
-        backgroundColor: AppColors.pureWhite,
-        indicatorColor: AppColors.softBlue,
-        destinations: const [
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        indicatorColor: Theme.of(context).colorScheme.primaryContainer,
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard, color: AppColors.modernBlue),
-            label: 'Home',
+            icon: const Icon(Icons.dashboard_outlined),
+            selectedIcon: Icon(
+              Icons.dashboard,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            label: context.tr('Home'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.apartment_outlined),
-            selectedIcon: Icon(Icons.apartment, color: AppColors.modernBlue),
-            label: 'Buildings',
+            icon: const Icon(Icons.apartment_outlined),
+            selectedIcon: Icon(
+              Icons.apartment,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            label: context.tr('Buildings'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.alt_route_outlined),
-            selectedIcon: Icon(Icons.alt_route, color: AppColors.modernBlue),
-            label: 'Routes',
+            icon: const Icon(Icons.alt_route_outlined),
+            selectedIcon: Icon(
+              Icons.alt_route,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            label: context.tr('Routes'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.description_outlined),
-            selectedIcon: Icon(Icons.description, color: AppColors.modernBlue),
-            label: 'Plans',
+            icon: const Icon(Icons.description_outlined),
+            selectedIcon: Icon(
+              Icons.description,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            label: context.tr('Plans'),
           ),
         ],
       ),

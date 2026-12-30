@@ -36,7 +36,9 @@ class _ExitManagementScreenState extends State<ExitManagementScreen> {
       0,
       (sum, f) =>
           sum +
-          f.resolvedMarkers.where((m) => m.category != SafetyCategory.exit).length,
+          f.resolvedMarkers
+              .where((m) => m.category != SafetyCategory.exit)
+              .length,
     );
     final updated = _building.copyWith(
       floorPlans: updatedFloors,
@@ -81,10 +83,12 @@ class _ExitManagementScreenState extends State<ExitManagementScreen> {
       if (floor.id == result.floorId) {
         currentMarkers.add(result.marker);
       }
-      final floorExits =
-          currentMarkers.where((m) => m.category == SafetyCategory.exit).length;
-      final floorGear =
-          currentMarkers.where((m) => m.category != SafetyCategory.exit).length;
+      final floorExits = currentMarkers
+          .where((m) => m.category == SafetyCategory.exit)
+          .length;
+      final floorGear = currentMarkers
+          .where((m) => m.category != SafetyCategory.exit)
+          .length;
       return floor.copyWith(
         markers: currentMarkers,
         exitCount: floorExits,
@@ -96,8 +100,9 @@ class _ExitManagementScreenState extends State<ExitManagementScreen> {
   }
 
   void _deleteMarker(FloorPlan floor, SafetyMarker marker) {
-    final updatedMarkers =
-        floor.resolvedMarkers.where((m) => m.id != marker.id).toList();
+    final updatedMarkers = floor.resolvedMarkers
+        .where((m) => m.id != marker.id)
+        .toList();
     final updatedFloors = _building.resolvedFloors.map((f) {
       if (f.id != floor.id) return f;
       return f.copyWith(
@@ -126,10 +131,8 @@ class _ExitManagementScreenState extends State<ExitManagementScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.lightGrey,
-      appBar: AppBar(
-        title: Text('${_building.name} • Exits & Gear'),
-      ),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: AppBar(title: Text('${_building.name} • Exits & Gear')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openMarkerForm(),
         backgroundColor: AppColors.emergencyRed,
@@ -174,7 +177,10 @@ class _ExitManagementScreenState extends State<ExitManagementScreen> {
                             ),
                             const Text(
                               'Automatically identified across all building floors',
-                              style: TextStyle(fontSize: 12, color: AppColors.mutedText),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.mutedText,
+                              ),
                             ),
                           ],
                         ),
@@ -189,7 +195,10 @@ class _ExitManagementScreenState extends State<ExitManagementScreen> {
                       children: allExits.take(8).map((entry) {
                         final (floor, exit) = entry;
                         return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.softRed,
                             borderRadius: BorderRadius.circular(99),
@@ -228,8 +237,9 @@ class _ExitManagementScreenState extends State<ExitManagementScreen> {
                       label: Text(category.label),
                       selected: _categoryFilter == category,
                       onSelected: (_) => setState(
-                        () => _categoryFilter =
-                            _categoryFilter == category ? null : category,
+                        () => _categoryFilter = _categoryFilter == category
+                            ? null
+                            : category,
                       ),
                     ),
                   ),
@@ -254,9 +264,9 @@ class _ExitManagementScreenState extends State<ExitManagementScreen> {
                       Text(
                         '${floor.badgeLabel} • ${floor.name}',
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.slateText,
-                            ),
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.slateText,
+                        ),
                       ),
                       Text(
                         '${floor.detectedExits.length} exits',
@@ -275,7 +285,10 @@ class _ExitManagementScreenState extends State<ExitManagementScreen> {
                         padding: EdgeInsets.all(14),
                         child: Text(
                           'No markers matching this category on this floor.',
-                          style: TextStyle(color: AppColors.mutedText, fontSize: 12),
+                          style: TextStyle(
+                            color: AppColors.mutedText,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                     )
@@ -288,7 +301,8 @@ class _ExitManagementScreenState extends State<ExitManagementScreen> {
                             leading: Container(
                               padding: const EdgeInsets.all(9),
                               decoration: BoxDecoration(
-                                color: _categoryColor(marker.category).withValues(alpha: 0.12),
+                                color: _categoryColor(marker.category)
+                                    .withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(
@@ -351,22 +365,22 @@ class _ExitManagementScreenState extends State<ExitManagementScreen> {
   }
 
   Color _categoryColor(SafetyCategory category) => switch (category) {
-        SafetyCategory.exit => AppColors.emergencyRed,
-        SafetyCategory.stairs => AppColors.deepBlue,
-        SafetyCategory.extinguisher => AppColors.emergencyRed,
-        SafetyCategory.firstAid => AppColors.modernBlue,
-        SafetyCategory.fireAlarm => AppColors.emergencyRed,
-        SafetyCategory.assemblyPoint => AppColors.modernBlue,
-      };
+    SafetyCategory.exit => AppColors.emergencyRed,
+    SafetyCategory.stairs => AppColors.deepBlue,
+    SafetyCategory.extinguisher => AppColors.emergencyRed,
+    SafetyCategory.firstAid => AppColors.modernBlue,
+    SafetyCategory.fireAlarm => AppColors.emergencyRed,
+    SafetyCategory.assemblyPoint => AppColors.modernBlue,
+  };
 
   IconData _categoryIcon(SafetyCategory category) => switch (category) {
-        SafetyCategory.exit => Icons.exit_to_app_rounded,
-        SafetyCategory.stairs => Icons.stairs_outlined,
-        SafetyCategory.extinguisher => Icons.fire_extinguisher_rounded,
-        SafetyCategory.firstAid => Icons.medical_services_outlined,
-        SafetyCategory.fireAlarm => Icons.campaign_outlined,
-        SafetyCategory.assemblyPoint => Icons.groups_outlined,
-      };
+    SafetyCategory.exit => Icons.exit_to_app_rounded,
+    SafetyCategory.stairs => Icons.stairs_outlined,
+    SafetyCategory.extinguisher => Icons.fire_extinguisher_rounded,
+    SafetyCategory.firstAid => Icons.medical_services_outlined,
+    SafetyCategory.fireAlarm => Icons.campaign_outlined,
+    SafetyCategory.assemblyPoint => Icons.groups_outlined,
+  };
 }
 
 class _MarkerFormResult {
@@ -404,9 +418,15 @@ class _SafetyMarkerFormSheetState extends State<_SafetyMarkerFormSheet> {
     super.initState();
     _selectedFloorId = widget.initialFloorId;
     _selectedCategory = widget.existing?.category ?? SafetyCategory.exit;
-    _labelController = TextEditingController(text: widget.existing?.label ?? '');
-    _locationController = TextEditingController(text: widget.existing?.location ?? '');
-    _notesController = TextEditingController(text: widget.existing?.notes ?? '');
+    _labelController = TextEditingController(
+      text: widget.existing?.label ?? '',
+    );
+    _locationController = TextEditingController(
+      text: widget.existing?.location ?? '',
+    );
+    _notesController = TextEditingController(
+      text: widget.existing?.notes ?? '',
+    );
   }
 
   @override
@@ -428,7 +448,8 @@ class _SafetyMarkerFormSheetState extends State<_SafetyMarkerFormSheet> {
       col: widget.existing?.col,
       notes: _notesController.text.trim(),
     );
-    Navigator.of(context).pop(_MarkerFormResult(floorId: _selectedFloorId, marker: marker));
+    Navigator.of(context)
+        .pop(_MarkerFormResult(floorId: _selectedFloorId, marker: marker));
   }
 
   @override
@@ -449,10 +470,11 @@ class _SafetyMarkerFormSheetState extends State<_SafetyMarkerFormSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      isEdit ? 'Edit Safety Marker' : 'Add Exit or Safety Marker',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                      isEdit
+                          ? 'Edit Safety Marker'
+                          : 'Add Exit or Safety Marker',
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                   ),
                   IconButton(
@@ -491,7 +513,8 @@ class _SafetyMarkerFormSheetState extends State<_SafetyMarkerFormSheet> {
                   return ChoiceChip(
                     label: Text(category.label),
                     selected: selected,
-                    onSelected: (_) => setState(() => _selectedCategory = category),
+                    onSelected: (_) =>
+                        setState(() => _selectedCategory = category),
                   );
                 }).toList(),
               ),

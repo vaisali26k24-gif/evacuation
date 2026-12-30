@@ -114,7 +114,7 @@ class _BuildingFloorsScreenState extends State<BuildingFloorsScreen> {
     final floors = _sortedFloors;
 
     return Scaffold(
-      backgroundColor: AppColors.lightGrey,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text('${_building.name} • Floors'),
       ),

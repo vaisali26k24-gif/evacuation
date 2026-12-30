@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_translations.dart';
 import '../models/building_profile.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
@@ -67,14 +68,14 @@ class DashboardScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Hello, $firstName',
+                      '${context.tr('Hello')}, $firstName',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: AppColors.slateText,
                           ),
                     ),
                     Text(
-                      'Emergency Preparedness Dashboard',
+                      context.tr('Emergency Preparedness Dashboard'),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: AppColors.mutedText,
                             fontWeight: FontWeight.w600,
@@ -87,7 +88,7 @@ class DashboardScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(99),
                 onTap: onOpenProfile,
                 child: Tooltip(
-                  message: 'Profile & Settings',
+                  message: context.tr('Profile & Settings'),
                   child: ProfileAvatar(
                     name: user?.name ?? 'Safety Lead',
                     avatarId: user?.avatarId ?? 0,
@@ -124,8 +125,8 @@ class DashboardScreen extends StatelessWidget {
                     color: AppColors.emergencyRed,
                     borderRadius: BorderRadius.circular(99),
                   ),
-                  child: const Text(
-                    'PLAN SAFE. EVACUATE SMART.',
+                  child: Text(
+                    context.tr('PLAN SAFE. EVACUATE SMART.'),
                     style: TextStyle(
                       color: AppColors.pureWhite,
                       fontSize: 11,
@@ -135,8 +136,8 @@ class DashboardScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Text(
-                  'Building Evacuation Readiness',
+                Text(
+                  context.tr('Building Evacuation Readiness'),
                   style: TextStyle(
                     color: AppColors.pureWhite,
                     fontSize: 22,
@@ -144,8 +145,10 @@ class DashboardScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Manage building profiles, mark exits and safety equipment, and verify clear evacuation routes.',
+                Text(
+                  context.tr(
+                    'Manage building profiles, mark exits and safety equipment, and verify clear evacuation routes.',
+                  ),
                   style: TextStyle(color: Colors.white70, height: 1.4),
                 ),
                 const SizedBox(height: 18),
@@ -160,7 +163,7 @@ class DashboardScreen extends StatelessWidget {
                           minimumSize: const Size(0, 46),
                         ),
                         icon: const Icon(Icons.add_business_rounded, size: 18),
-                        label: const Text('New Building'),
+                        label: Text(context.tr('New Building')),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -173,7 +176,7 @@ class DashboardScreen extends StatelessWidget {
                           minimumSize: const Size(0, 46),
                         ),
                         icon: const Icon(Icons.alt_route_rounded, size: 18),
-                        label: const Text('Exit Routes'),
+                        label: Text(context.tr('Exit Routes')),
                       ),
                     ),
                   ],
@@ -186,7 +189,7 @@ class DashboardScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: _MetricCard(
-                  label: 'Buildings',
+                  label: context.tr('Buildings'),
                   value: '${buildings.length}',
                   icon: Icons.domain_rounded,
                   accent: AppColors.modernBlue,
@@ -195,7 +198,7 @@ class DashboardScreen extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _MetricCard(
-                  label: 'Marked Exits',
+                  label: context.tr('Marked Exits'),
                   value: '$totalExits',
                   icon: Icons.exit_to_app_rounded,
                   accent: AppColors.emergencyRed,
@@ -208,7 +211,7 @@ class DashboardScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: _MetricCard(
-                  label: 'Safe Routes',
+                  label: context.tr('Safe Routes'),
                   value: '$totalRoutes',
                   icon: Icons.route_rounded,
                   accent: AppColors.modernBlue,
@@ -217,7 +220,7 @@ class DashboardScreen extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _MetricCard(
-                  label: 'Safety Gear',
+                  label: context.tr('Safety Gear'),
                   value: '$totalGear',
                   icon: Icons.fire_extinguisher_rounded,
                   accent: AppColors.emergencyRed,
@@ -227,7 +230,7 @@ class DashboardScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Text(
-            'Quick Actions',
+            context.tr('Quick Actions'),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: AppColors.slateText,
@@ -244,29 +247,29 @@ class DashboardScreen extends StatelessWidget {
             children: [
               _ActionTile(
                 icon: Icons.add_business_rounded,
-                title: 'Add Building',
-                subtitle: 'Layouts & floors',
+                title: context.tr('Add Building'),
+                subtitle: context.tr('Layouts & floors'),
                 accent: AppColors.modernBlue,
                 onTap: () => _openAddBuilding(context),
               ),
               _ActionTile(
                 icon: Icons.door_front_door_outlined,
-                title: 'Manage Buildings',
-                subtitle: 'Profiles & exits',
+                title: context.tr('Manage Buildings'),
+                subtitle: context.tr('Profiles & exits'),
                 accent: AppColors.emergencyRed,
                 onTap: () => onNavigateTab(1),
               ),
               _ActionTile(
                 icon: Icons.alt_route_rounded,
-                title: 'Create Route',
-                subtitle: 'Safe exit paths',
+                title: context.tr('Create Route'),
+                subtitle: context.tr('Safe exit paths'),
                 accent: AppColors.modernBlue,
                 onTap: () => onNavigateTab(2),
               ),
               _ActionTile(
                 icon: Icons.picture_as_pdf_outlined,
-                title: 'Export Plan',
-                subtitle: 'PDF & share',
+                title: context.tr('Export Plan'),
+                subtitle: context.tr('PDF & share'),
                 accent: AppColors.emergencyRed,
                 onTap: () => onNavigateTab(3),
               ),
@@ -277,7 +280,7 @@ class DashboardScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Active Building Plans',
+                context.tr('Active Building Plans'),
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: AppColors.slateText,
@@ -285,7 +288,7 @@ class DashboardScreen extends StatelessWidget {
               ),
               TextButton(
                 onPressed: () => onNavigateTab(1),
-                child: const Text('Manage all'),
+                child: Text(context.tr('Manage all')),
               ),
             ],
           ),
@@ -296,15 +299,15 @@ class DashboardScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   children: [
-                    const Text(
-                      'No buildings added yet.',
+                    Text(
+                      context.tr('No buildings added yet.'),
                       style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.slateText),
                     ),
                     const SizedBox(height: 8),
                     FilledButton.icon(
                       onPressed: () => _openAddBuilding(context),
                       icon: const Icon(Icons.add_business_rounded),
-                      label: const Text('Add First Building'),
+                      label: Text(context.tr('Add First Building')),
                     ),
                   ],
                 ),

@@ -55,21 +55,29 @@ class UserPreferences {
     this.drillReminders = true,
     this.highContrastMap = false,
     this.autoVerifyExits = true,
+    this.darkMode = false,
+    this.languageCode = 'en',
   });
 
   final bool drillReminders;
   final bool highContrastMap;
   final bool autoVerifyExits;
+  final bool darkMode;
+  final String languageCode;
 
   UserPreferences copyWith({
     bool? drillReminders,
     bool? highContrastMap,
     bool? autoVerifyExits,
+    bool? darkMode,
+    String? languageCode,
   }) {
     return UserPreferences(
       drillReminders: drillReminders ?? this.drillReminders,
       highContrastMap: highContrastMap ?? this.highContrastMap,
       autoVerifyExits: autoVerifyExits ?? this.autoVerifyExits,
+      darkMode: darkMode ?? this.darkMode,
+      languageCode: languageCode ?? this.languageCode,
     );
   }
 
@@ -77,13 +85,20 @@ class UserPreferences {
         'drillReminders': drillReminders,
         'highContrastMap': highContrastMap,
         'autoVerifyExits': autoVerifyExits,
+        'darkMode': darkMode,
+        'languageCode': languageCode,
       };
 
-  factory UserPreferences.fromJson(Map<String, dynamic> json) => UserPreferences(
-        drillReminders: (json['drillReminders'] as bool?) ?? true,
-        highContrastMap: (json['highContrastMap'] as bool?) ?? false,
-        autoVerifyExits: (json['autoVerifyExits'] as bool?) ?? true,
-      );
+      factory UserPreferences.fromJson(Map<String, dynamic> json) {
+        final storedLanguage = json['languageCode'] as String?;
+        return UserPreferences(
+          drillReminders: (json['drillReminders'] as bool?) ?? true,
+          highContrastMap: (json['highContrastMap'] as bool?) ?? false,
+          autoVerifyExits: (json['autoVerifyExits'] as bool?) ?? true,
+          darkMode: (json['darkMode'] as bool?) ?? false,
+          languageCode: storedLanguage == 'ta' ? 'ta' : 'en',
+        );
+      }
 }
 
 class AuthResult {

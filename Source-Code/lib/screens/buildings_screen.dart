@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_translations.dart';
 import '../models/building_profile.dart';
 import '../theme/app_theme.dart';
 import 'building_details_screen.dart';
@@ -89,20 +90,20 @@ class _BuildingsScreenState extends State<BuildingsScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.lightGrey,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openAddForm,
         backgroundColor: AppColors.modernBlue,
         foregroundColor: AppColors.pureWhite,
         icon: const Icon(Icons.add_business_rounded),
-        label: const Text('Add Building'),
+        label: Text(context.tr('Add Building')),
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 96),
           children: [
             Text(
-              'Building Profiles',
+              context.tr('Building Profiles'),
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w800,
                     color: AppColors.slateText,
@@ -110,7 +111,9 @@ class _BuildingsScreenState extends State<BuildingsScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Manage multiple buildings, occupancy limits, and evacuation plan readiness.',
+              context.tr(
+                'Manage multiple buildings, occupancy limits, and evacuation plan readiness.',
+              ),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.mutedText,
                   ),
@@ -118,8 +121,10 @@ class _BuildingsScreenState extends State<BuildingsScreen> {
             const SizedBox(height: 16),
             TextField(
               onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
-              decoration: const InputDecoration(
-                hintText: 'Search buildings by name, type, or address...',
+              decoration: InputDecoration(
+                hintText: context.tr(
+                  'Search buildings by name, type, or address...',
+                ),
                 prefixIcon: Icon(Icons.search_rounded),
               ),
             ),
@@ -129,7 +134,9 @@ class _BuildingsScreenState extends State<BuildingsScreen> {
               child: Row(
                 children: [
                   FilterChip(
-                    label: Text('All (${widget.buildings.length})'),
+                    label: Text(
+                      '${context.tr('All')} (${widget.buildings.length})',
+                    ),
                     selected: _statusFilter == null,
                     onSelected: (_) => setState(() => _statusFilter = null),
                   ),
@@ -139,7 +146,9 @@ class _BuildingsScreenState extends State<BuildingsScreen> {
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: FilterChip(
-                        label: Text('${status.label} ($count)'),
+                        label: Text(
+                          '${context.tr(status.label)} ($count)',
+                        ),
                         selected: _statusFilter == status,
                         onSelected: (_) => setState(
                           () => _statusFilter = _statusFilter == status ? null : status,
@@ -160,16 +169,20 @@ class _BuildingsScreenState extends State<BuildingsScreen> {
                       const Icon(Icons.domain_disabled_rounded, size: 44, color: AppColors.mutedText),
                       const SizedBox(height: 12),
                       Text(
-                        widget.buildings.isEmpty
-                            ? 'No building profiles yet'
-                            : 'No matching buildings found',
+                        context.tr(
+                          widget.buildings.isEmpty
+                              ? 'No building profiles yet'
+                              : 'No matching buildings found',
+                        ),
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
                             ),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
-                        'Add a building profile to start organizing exits and evacuation routes.',
+                      Text(
+                        context.tr(
+                          'Add a building profile to start organizing exits and evacuation routes.',
+                        ),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppColors.mutedText),
                       ),
@@ -177,7 +190,7 @@ class _BuildingsScreenState extends State<BuildingsScreen> {
                       FilledButton.icon(
                         onPressed: _openAddForm,
                         icon: const Icon(Icons.add_business_rounded),
-                        label: const Text('Add Building Profile'),
+                        label: Text(context.tr('Add Building Profile')),
                       ),
                     ],
                   ),

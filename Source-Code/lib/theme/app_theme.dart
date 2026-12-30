@@ -88,17 +88,56 @@ abstract final class AppTheme {
   }
 
   static ThemeData get dark {
+    const background = Color(0xFF101820);
+    const appBarSurface = Color(0xFF19232E);
+    const contentSurface = Color(0xFFF5F7FA);
+    const border = Color(0xFF344454);
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.modernBlue,
       secondary: AppColors.emergencyRed,
       brightness: Brightness.dark,
+    ).copyWith(
+      surface: contentSurface,
+      onSurface: AppColors.slateText,
+      onSurfaceVariant: AppColors.mutedText,
+      outline: border,
+      primary: const Color(0xFF90CAF9),
+      onPrimary: const Color(0xFF002B50),
+      primaryContainer: const Color(0xFF153D62),
+      onPrimaryContainer: const Color(0xFFD7E9FF),
     );
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      cardTheme: const CardThemeData(
+      scaffoldBackgroundColor: background,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: appBarSurface,
+        foregroundColor: Color(0xFFE6EDF5),
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
+      ),
+      cardTheme: const CardThemeData(
+        color: Color(0xFFE9EEF5),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(18)),
+          side: BorderSide(color: border),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: contentSurface,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFF90CAF9), width: 1.6),
+        ),
       ),
     );
   }

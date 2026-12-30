@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_translations.dart';
 import '../models/building_profile.dart';
 import '../services/pdf_report_service.dart';
 import '../theme/app_theme.dart';
@@ -48,9 +49,8 @@ class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
   }
 
   void _openPlanHistory() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const HistoryScreen()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const HistoryScreen()));
   }
 
   Future<void> _exportBuildingReport(BuildingProfile building) async {
@@ -59,12 +59,16 @@ class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
       await _pdfReportService.exportBuildingReport(building);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('PDF report is ready to save or share.')),
+        SnackBar(
+          content: Text(context.tr('PDF report is ready to save or share.')),
+        ),
       );
     } on Exception catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Unable to export PDF report: $error')),
+        SnackBar(
+          content: Text('${context.tr('Unable to export PDF report:')} $error'),
+        ),
       );
     } finally {
       if (mounted) {
@@ -79,7 +83,7 @@ class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
   }) async {
     if (building.evacuationRoutes.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Create at least one route first.')),
+        SnackBar(content: Text(context.tr('Create at least one route first.'))),
       );
       return;
     }
@@ -203,18 +207,22 @@ class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
                       ? () => _openEmergencyPlanForm(building)
                       : null,
                   icon: const Icon(Icons.add_rounded),
-                  label: const Text('Add Plan'),
+                  label: Text(context.tr('Add Plan')),
                 ),
               ],
             ),
             if (building.evacuationRoutes.isEmpty)
-              const Text(
-                'Create a route from the Routes tab before adding an emergency plan.',
+              Text(
+                context.tr(
+                  'Create a route from the Routes tab before adding an emergency plan.',
+                ),
                 style: TextStyle(fontSize: 12, color: AppColors.mutedText),
               )
             else if (building.emergencyPlans.isEmpty)
-              const Text(
-                'No scenario plans yet. Add a fire, earthquake, or gas leakage plan.',
+              Text(
+                context.tr(
+                  'No scenario plans yet. Add a fire, earthquake, or gas leakage plan.',
+                ),
                 style: TextStyle(fontSize: 12, color: AppColors.mutedText),
               ),
             ...building.emergencyPlans.map(
@@ -223,10 +231,12 @@ class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
             if (building.evacuationRoutes.isNotEmpty &&
                 !canAddPlan &&
                 building.emergencyPlans.isNotEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  'All emergency scenario plans have been created for this building.',
+                  context.tr(
+                    'All emergency scenario plans have been created for this building.',
+                  ),
                   style: TextStyle(fontSize: 12, color: AppColors.mutedText),
                 ),
               ),
@@ -270,7 +280,8 @@ class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '${plan.scenario.label} Evacuation Plan',
+                  '${context.tr(plan.scenario.label)} '
+                  '${context.tr('Evacuation Plan')}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     color: AppColors.slateText,
@@ -374,7 +385,7 @@ class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
                       (instruction) => Padding(
                         padding: const EdgeInsets.only(bottom: 3),
                         child: Text(
-                          '• $instruction',
+                          '• ${context.tr(instruction)}',
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.slateText,
@@ -411,7 +422,7 @@ class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.lightGrey,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
@@ -428,7 +439,7 @@ class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
               child: TextButton.icon(
                 onPressed: _openPlanHistory,
                 icon: const Icon(Icons.history_rounded),
-                label: const Text('Plan History'),
+                label: Text(context.tr('Plan History')),
               ),
             ),
             const SizedBox(height: 4),
@@ -487,7 +498,7 @@ class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
                 child: Row(
                   children: [
                     FilterChip(
-                      label: const Text('All Buildings'),
+                      label: Text(context.tr('All Buildings')),
                       selected: _selectedBuildingId == null,
                       onSelected: (_) =>
                           setState(() => _selectedBuildingId = null),
@@ -740,7 +751,9 @@ class _EmergencyPlanFormSheetState extends State<_EmergencyPlanFormSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    isEdit ? 'Edit Emergency Plan' : 'Create Emergency Plan',
+                    context.tr(
+                      isEdit ? 'Edit Emergency Plan' : 'Create Emergency Plan',
+                    ),
                     style: Theme.of(context).textTheme.titleLarge
                         ?.copyWith(fontWeight: FontWeight.w800),
                   ),
@@ -753,18 +766,20 @@ class _EmergencyPlanFormSheetState extends State<_EmergencyPlanFormSheet> {
             ),
             const SizedBox(height: 12),
             InputDecorator(
-              decoration: const InputDecoration(labelText: 'Building'),
+              decoration: InputDecoration(labelText: context.tr('Building')),
               child: Text(widget.building.name),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<EmergencyScenario>(
               initialValue: _scenario,
-              decoration: const InputDecoration(labelText: 'Emergency type'),
+              decoration: InputDecoration(
+                labelText: context.tr('Emergency type'),
+              ),
               items: widget.availableScenarios
                   .map(
                     (scenario) => DropdownMenuItem(
                       value: scenario,
-                      child: Text(scenario.label),
+                      child: Text(context.tr(scenario.label)),
                     ),
                   )
                   .toList(),
@@ -775,8 +790,8 @@ class _EmergencyPlanFormSheetState extends State<_EmergencyPlanFormSheet> {
               },
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Routes included in this plan',
+            Text(
+              context.tr('Routes included in this plan'),
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 color: AppColors.slateText,
@@ -811,10 +826,12 @@ class _EmergencyPlanFormSheetState extends State<_EmergencyPlanFormSheet> {
               );
             }),
             if (_routeSelectionError)
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  'Select at least one route for this emergency plan.',
+                  context.tr(
+                    'Select at least one route for this emergency plan.',
+                  ),
                   style: TextStyle(color: AppColors.emergencyRed, fontSize: 12),
                 ),
               ),
@@ -824,7 +841,9 @@ class _EmergencyPlanFormSheetState extends State<_EmergencyPlanFormSheet> {
                   ? null
                   : _save,
               icon: const Icon(Icons.save_outlined),
-              label: Text(isEdit ? 'Save Emergency Plan' : 'Create Plan'),
+              label: Text(
+                context.tr(isEdit ? 'Save Emergency Plan' : 'Create Plan'),
+              ),
             ),
           ],
         ),

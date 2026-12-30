@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_translations.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/evacuation_logo.dart';
@@ -68,7 +69,7 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.lightGrey,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -97,7 +98,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               child: Row(
                                 children: [
                                   _ModeTab(
-                                    label: 'Sign In',
+                                    label: context.tr('Sign In'),
                                     selected: !_isRegister,
                                     onTap: () => setState(() {
                                       _isRegister = false;
@@ -105,7 +106,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                     }),
                                   ),
                                   _ModeTab(
-                                    label: 'Register',
+                                    label: context.tr('Register'),
                                     selected: _isRegister,
                                     onTap: () => setState(() {
                                       _isRegister = true;
@@ -117,7 +118,11 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                             const SizedBox(height: 20),
                             Text(
-                              _isRegister ? 'Create Safety Account' : 'Welcome Back',
+                              context.tr(
+                                _isRegister
+                                    ? 'Create Safety Account'
+                                    : 'Welcome Back',
+                              ),
                               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -125,8 +130,12 @@ class _AuthScreenState extends State<AuthScreen> {
                             const SizedBox(height: 4),
                             Text(
                               _isRegister
-                                  ? 'Set up your profile to manage building evacuation plans.'
-                                  : 'Sign in to access your building layouts and exit routes.',
+                                  ? context.tr(
+                                      'Set up your profile to manage building evacuation plans.',
+                                    )
+                                  : context.tr(
+                                      'Sign in to access your building layouts and exit routes.',
+                                    ),
                               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                     color: AppColors.mutedText,
                                   ),
@@ -148,7 +157,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
-                                        _errorMessage!,
+                                        context.tr(_errorMessage!),
                                         style: const TextStyle(
                                           color: AppColors.emergencyRed,
                                           fontWeight: FontWeight.w600,
@@ -165,14 +174,16 @@ class _AuthScreenState extends State<AuthScreen> {
                               TextFormField(
                                 controller: _nameController,
                                 textInputAction: TextInputAction.next,
-                                decoration: const InputDecoration(
-                                  labelText: 'Full Name',
-                                  prefixIcon: Icon(Icons.person_outline_rounded),
+                                decoration: InputDecoration(
+                                  labelText: context.tr('Full Name'),
+                                  prefixIcon: const Icon(
+                                    Icons.person_outline_rounded,
+                                  ),
                                 ),
                                 validator: (value) {
                                   if (!_isRegister) return null;
                                   if (value == null || value.trim().isEmpty) {
-                                    return 'Enter your full name';
+                                    return context.tr('Enter your full name');
                                   }
                                   return null;
                                 },
@@ -183,14 +194,14 @@ class _AuthScreenState extends State<AuthScreen> {
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
                               textInputAction: TextInputAction.next,
-                              decoration: const InputDecoration(
-                                labelText: 'Email Address',
-                                prefixIcon: Icon(Icons.email_outlined),
+                              decoration: InputDecoration(
+                                labelText: context.tr('Email Address'),
+                                prefixIcon: const Icon(Icons.email_outlined),
                               ),
                               validator: (value) {
                                 final text = value?.trim() ?? '';
                                 if (text.isEmpty || !text.contains('@')) {
-                                  return 'Enter a valid email address';
+                                  return context.tr('Enter a valid email address');
                                 }
                                 return null;
                               },
@@ -202,7 +213,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               textInputAction: TextInputAction.done,
                               onFieldSubmitted: (_) => _submit(),
                               decoration: InputDecoration(
-                                labelText: 'Password',
+                                labelText: context.tr('Password'),
                                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                                 suffixIcon: IconButton(
                                   onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
@@ -213,7 +224,9 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                               validator: (value) {
                                 if (value == null || value.length < 6) {
-                                  return 'Password must be at least 6 characters';
+                                  return context.tr(
+                                    'Password must be at least 6 characters',
+                                  );
                                 }
                                 return null;
                               },
@@ -227,7 +240,13 @@ class _AuthScreenState extends State<AuthScreen> {
                                       height: 20,
                                       child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                     )
-                                  : Text(_isRegister ? 'Create Account' : 'Sign In'),
+                                  : Text(
+                                      context.tr(
+                                        _isRegister
+                                            ? 'Create Account'
+                                            : 'Sign In',
+                                      ),
+                                    ),
                             ),
                           ],
                         ),

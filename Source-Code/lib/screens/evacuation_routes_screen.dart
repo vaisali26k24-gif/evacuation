@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_translations.dart';
 import '../models/building_profile.dart';
 import '../theme/app_theme.dart';
 
@@ -120,7 +121,7 @@ class _EvacuationRoutesScreenState extends State<EvacuationRoutesScreen> {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.lightGrey,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       floatingActionButton: widget.buildings.isEmpty
           ? null
           : FloatingActionButton.extended(
@@ -129,14 +130,14 @@ class _EvacuationRoutesScreenState extends State<EvacuationRoutesScreen> {
               backgroundColor: AppColors.modernBlue,
               foregroundColor: AppColors.pureWhite,
               icon: const Icon(Icons.add_road_rounded),
-              label: const Text('Create Route'),
+              label: Text(context.tr('Create Route')),
             ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 96),
           children: [
             Text(
-              'Evacuation Routes',
+              context.tr('Evacuation Routes'),
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w800,
                 color: AppColors.slateText,
@@ -144,7 +145,9 @@ class _EvacuationRoutesScreenState extends State<EvacuationRoutesScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Connect rooms and other locations to an emergency exit on each floor.',
+              context.tr(
+                'Connect rooms and other locations to an emergency exit on each floor.',
+              ),
               style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: AppColors.mutedText),
             ),
@@ -187,7 +190,7 @@ class _EvacuationRoutesScreenState extends State<EvacuationRoutesScreen> {
                 child: Row(
                   children: [
                     FilterChip(
-                      label: const Text('All Buildings'),
+                      label: Text(context.tr('All Buildings')),
                       selected: _selectedBuildingId == null,
                       onSelected: (_) =>
                           setState(() => _selectedBuildingId = null),
@@ -213,11 +216,13 @@ class _EvacuationRoutesScreenState extends State<EvacuationRoutesScreen> {
               ),
             const SizedBox(height: 16),
             if (visibleBuildings.isEmpty)
-              const Card(
+              Card(
                 child: Padding(
-                  padding: EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(24),
                   child: Text(
-                    'No buildings available. Add a building before creating evacuation routes.',
+                    context.tr(
+                      'No buildings available. Add a building before creating evacuation routes.',
+                    ),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.mutedText),
                   ),
@@ -785,8 +790,8 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
                   Expanded(
                     child: Text(
                       isEdit
-                          ? 'Edit Evacuation Route'
-                          : 'Create Evacuation Route',
+                          ? context.tr('Edit Evacuation Route')
+                          : context.tr('Create Evacuation Route'),
                       style: Theme.of(context).textTheme.titleLarge
                           ?.copyWith(fontWeight: FontWeight.w800),
                     ),
@@ -800,13 +805,17 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
               const SizedBox(height: 12),
               if (isEdit)
                 InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Building'),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Building'),
+                  ),
                   child: Text(_building.name),
                 )
               else
                 DropdownButtonFormField<String>(
                   initialValue: _buildingId,
-                  decoration: const InputDecoration(labelText: 'Building'),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Building'),
+                  ),
                   items: widget.buildings
                       .map(
                         (building) => DropdownMenuItem(
@@ -839,7 +848,7 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
               DropdownButtonFormField<String>(
                 key: ValueKey('floor-$_buildingId'),
                 initialValue: _floor.id,
-                decoration: const InputDecoration(labelText: 'Floor'),
+                decoration: InputDecoration(labelText: context.tr('Floor')),
                 items: _floors
                     .map(
                       (floor) => DropdownMenuItem(
@@ -863,18 +872,18 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _locationController,
-                decoration: const InputDecoration(
-                  labelText: 'Starting room or location',
+                decoration: InputDecoration(
+                  labelText: context.tr('Starting room or location'),
                   hintText: 'e.g. Room 203, West Lab, or Main Lobby',
-                  prefixIcon: Icon(Icons.room_outlined),
+                  prefixIcon: const Icon(Icons.room_outlined),
                 ),
                 validator: (value) => (value == null || value.trim().isEmpty)
-                    ? 'Enter a starting room or location'
+                    ? context.tr('Enter a starting room or location')
                     : null,
               ),
               const SizedBox(height: 16),
               Text(
-                'Tap the starting point on the $rows×$cols floor map',
+                context.tr('Tap the starting point on the floor map'),
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   color: AppColors.slateText,
@@ -956,10 +965,10 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
                 ),
               ),
               if (_startPointError)
-                const Padding(
-                  padding: EdgeInsets.only(top: 6),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
                   child: Text(
-                    'Select a starting point on the floor map',
+                    context.tr('Select a starting point on the floor map'),
                     style: TextStyle(
                       color: AppColors.emergencyRed,
                       fontSize: 12,
@@ -980,8 +989,8 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
                 ),
               if (_startRow != null && _startCol != null) ...[
                 const SizedBox(height: 10),
-                const Text(
-                  'Automatic exit suggestions',
+                Text(
+                  context.tr('Automatic exit suggestions'),
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: AppColors.slateText,
@@ -990,8 +999,10 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
                 ),
                 const SizedBox(height: 6),
                 if (exitSuggestions.isEmpty)
-                  const Text(
-                    'No reachable mapped exits. Place emergency exits on the floor plan to generate route suggestions.',
+                  Text(
+                    context.tr(
+                      'No reachable mapped exits. Place emergency exits on the floor plan to generate route suggestions.',
+                    ),
                     style: TextStyle(color: AppColors.mutedText, fontSize: 12),
                   )
                 else ...[
@@ -1023,17 +1034,19 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
               ],
               const SizedBox(height: 12),
               if (exits.isEmpty)
-                const Text(
+                Text(
+                context.tr(
                   'No emergency exits are available on this floor. Add an exit in Exits & Gear before creating a route.',
+                ),
                   style: TextStyle(color: AppColors.emergencyRed, fontSize: 12),
                 )
               else
                 DropdownButtonFormField<String>(
                   key: ValueKey('exit-$_floorId'),
                   initialValue: selectedExitId,
-                  decoration: const InputDecoration(
-                    labelText: 'Emergency exit',
-                    prefixIcon: Icon(Icons.exit_to_app_rounded),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Emergency exit'),
+                    prefixIcon: const Icon(Icons.exit_to_app_rounded),
                   ),
                   items: exits
                       .map(
@@ -1044,14 +1057,18 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
                       )
                       .toList(),
                   validator: (value) =>
-                      value == null ? 'Select an emergency exit' : null,
+                      value == null
+                          ? context.tr('Select an emergency exit')
+                          : null,
                   onChanged: (value) => setState(() => _exitMarkerId = value),
                 ),
               const SizedBox(height: 18),
               FilledButton.icon(
                 onPressed: exits.isEmpty ? null : _save,
                 icon: const Icon(Icons.save_outlined),
-                label: Text(isEdit ? 'Save Route' : 'Create Route'),
+                label: Text(
+                  context.tr(isEdit ? 'Save Route' : 'Create Route'),
+                ),
               ),
             ],
           ),

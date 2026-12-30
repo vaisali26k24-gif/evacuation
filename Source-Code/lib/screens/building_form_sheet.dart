@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_translations.dart';
 import '../models/building_template.dart';
 import '../models/building_profile.dart';
 import '../theme/app_theme.dart';
@@ -159,7 +160,9 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      isEdit ? 'Edit Building Profile' : 'Add Building Profile',
+                      context.tr(
+                        isEdit ? 'Edit Building Profile' : 'Add Building Profile',
+                      ),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: AppColors.slateText,
@@ -176,36 +179,42 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
               TextFormField(
                 controller: _nameController,
                 textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Building Name',
-                  hintText: 'e.g. North Campus Annex',
-                  prefixIcon: Icon(Icons.apartment_rounded),
+                decoration: InputDecoration(
+                  labelText: context.tr('Building Name'),
+                  hintText: context.tr('e.g. North Campus Annex'),
+                  prefixIcon: const Icon(Icons.apartment_rounded),
                 ),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter building name' : null,
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? context.tr('Enter building name')
+                    : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _addressController,
                 textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Location / Address',
-                  hintText: 'e.g. 120 Safety Ave',
-                  prefixIcon: Icon(Icons.location_on_outlined),
+                decoration: InputDecoration(
+                  labelText: context.tr('Location / Address'),
+                  hintText: context.tr('e.g. 120 Safety Ave'),
+                  prefixIcon: const Icon(Icons.location_on_outlined),
                 ),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter building address' : null,
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? context.tr('Enter building address')
+                    : null,
               ),
               if (!isEdit) ...[
                 const SizedBox(height: 14),
                 Text(
-                  'Sample Building Templates • Editable',
+                  context.tr('Sample Building Templates • Editable'),
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                         color: AppColors.slateText,
                       ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Choose a starter layout, then customize its floor maps before use.',
+                Text(
+                  context.tr(
+                    'Choose a starter layout, then customize its floor maps before use.',
+                  ),
                   style: TextStyle(color: AppColors.mutedText, fontSize: 12),
                 ),
                 const SizedBox(height: 8),
@@ -215,7 +224,7 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
                   children: BuildingTemplate.available.map((template) {
                     final selected = template == _selectedTemplate;
                     return ChoiceChip(
-                      label: Text('${template.name} template'),
+                      label: Text(context.tr('${template.name} template')),
                       selected: selected,
                       selectedColor: AppColors.softBlue,
                       labelStyle: TextStyle(
@@ -232,9 +241,9 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
                 if (_selectedTemplate != null) ...[
                   const SizedBox(height: 8),
                   Text(
-                    '${_selectedTemplate!.name} template selected: '
-                    '${_selectedTemplate!.zoneSummary}. The sample floor maps '
-                    'are editable after this profile is created.',
+                    context.tr(
+                      'This template pre-fills an editable sample map. Customize it before use.',
+                    ),
                     style: const TextStyle(
                       color: AppColors.modernBlue,
                       fontSize: 12,
@@ -244,7 +253,7 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
               ],
               const SizedBox(height: 14),
               Text(
-                'Building Type',
+                context.tr('Building Type'),
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: AppColors.slateText,
@@ -257,7 +266,7 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
                 children: _buildingTypes.map((type) {
                   final selected = type == _selectedType;
                   return ChoiceChip(
-                    label: Text(type),
+                    label: Text(context.tr(type)),
                     selected: selected,
                     selectedColor: AppColors.softBlue,
                     labelStyle: TextStyle(
@@ -275,10 +284,14 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
                     child: TextFormField(
                       controller: _floorsController,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Floors'),
+                      decoration: InputDecoration(
+                        labelText: context.tr('Floors'),
+                      ),
                       validator: (v) {
                         final n = int.tryParse(v ?? '');
-                        return (n == null || n < 1) ? 'Min 1' : null;
+                        return (n == null || n < 1)
+                            ? context.tr('Min 1')
+                            : null;
                       },
                     ),
                   ),
@@ -287,10 +300,14 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
                     child: TextFormField(
                       controller: _occupancyController,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Occupancy'),
+                      decoration: InputDecoration(
+                        labelText: context.tr('Occupancy'),
+                      ),
                       validator: (v) {
                         final n = int.tryParse(v ?? '');
-                        return (n == null || n < 1) ? 'Min 1' : null;
+                        return (n == null || n < 1)
+                            ? context.tr('Min 1')
+                            : null;
                       },
                     ),
                   ),
@@ -299,10 +316,14 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
                     child: TextFormField(
                       controller: _exitsController,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Exits'),
+                      decoration: InputDecoration(
+                        labelText: context.tr('Exits'),
+                      ),
                       validator: (v) {
                         final n = int.tryParse(v ?? '');
-                        return (n == null || n < 1) ? 'Min 1' : null;
+                        return (n == null || n < 1)
+                            ? context.tr('Min 1')
+                            : null;
                       },
                     ),
                   ),
@@ -310,7 +331,7 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
               ),
               const SizedBox(height: 14),
               Text(
-                'Evacuation Plan Status',
+                context.tr('Evacuation Plan Status'),
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: AppColors.slateText,
@@ -325,7 +346,7 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
                       ? AppColors.emergencyRed
                       : AppColors.modernBlue;
                   return ChoiceChip(
-                    label: Text(status.label),
+                    label: Text(context.tr(status.label)),
                     selected: selected,
                     selectedColor: accent.withValues(alpha: 0.14),
                     labelStyle: TextStyle(
@@ -340,16 +361,22 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
               TextFormField(
                 controller: _notesController,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Emergency Notes (Optional)',
-                  hintText: 'Assembly point, hazard shutoffs, special access...',
+                decoration: InputDecoration(
+                  labelText: context.tr('Emergency Notes (Optional)'),
+                  hintText: context.tr(
+                    'Assembly point, hazard shutoffs, special access...',
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
               FilledButton.icon(
                 onPressed: _save,
                 icon: Icon(isEdit ? Icons.save_outlined : Icons.add_business_rounded),
-                label: Text(isEdit ? 'Save Changes' : 'Save Building Profile'),
+                label: Text(
+                  context.tr(
+                    isEdit ? 'Save Changes' : 'Save Building Profile',
+                  ),
+                ),
               ),
             ],
           ),

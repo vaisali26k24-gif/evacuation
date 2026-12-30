@@ -5,7 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:evacuation_flow/app.dart';
 import 'package:evacuation_flow/models/building_template.dart';
 import 'package:evacuation_flow/models/building_profile.dart';
+import 'package:evacuation_flow/services/auth_service.dart';
 import 'package:evacuation_flow/services/building_service.dart';
+import 'package:evacuation_flow/services/evacuation_analysis_service.dart';
 import 'package:evacuation_flow/services/pdf_report_service.dart';
 
 void main() {
@@ -92,6 +94,97 @@ void main() {
       expect(floor.detectedExits, hasLength(template.exitsPerFloor));
       expect(restored.layoutTemplateName, template.nameForLabel);
     }
+  });
+
+  test('Evacuation analysis flags blocked routes and missing safety planning', () {
+    final floor = FloorPlan(
+      id: 'analysis-floor',
+      levelNumber: 1,
+      name: 'Floor 1',
+      exitCount: 1,
+      layoutCols: 3,
+      layoutRows: 3,
+      layoutCells: [
+        LayoutCellType.corridor,
+        LayoutCellType.wall,
+        LayoutCellType.exit,
+        LayoutCellType.wall,
+        LayoutCellType.wall,
+        LayoutCellType.wall,
+        LayoutCellType.wall,
+        LayoutCellType.wall,
+        LayoutCellType.wall,
+      ],
+      markers: const [
+        SafetyMarker(
+          id: 'analysis-exit',
+          category: SafetyCategory.exit,
+          label: 'North Exit',
+          location: 'Floor 1',
+          row: 1,
+          col: 3,
+        ),
+      ],
+    );
+    final building = BuildingProfile(
+      id: 'analysis-building',
+      name: 'Analysis Building',
+      type: 'Office',
+      address: '1 Safety Way',
+      floors: 1,
+      maxOccupancy: 10,
+      exitCount: 1,
+      routeCount: 1,
+      equipmentCount: 0,
+      planStatus: PlanStatus.draft,
+      notes: '',
+      floorPlans: [floor],
+      evacuationRoutes: const [
+        EvacuationRoutePlan(
+          id: 'blocked-route',
+          floorId: 'analysis-floor',
+          fromLocation: 'Room 101',
+          exitMarkerId: 'analysis-exit',
+          exitLabel: 'North Exit',
+          startRow: 1,
+          startCol: 1,
+        ),
+      ],
+      updatedAt: DateTime(2026),
+    );
+
+    final issues = const EvacuationAnalysisService().analyze(building);
+
+    expect(
+      issues.map((issue) => issue.title),
+      contains('Possible obstruction on a saved route'),
+    );
+    expect(
+      issues.map((issue) => issue.title),
+      contains('Assembly point is not mapped'),
+    );
+    expect(
+      issues.map((issue) => issue.title),
+      contains('No emergency scenario plans are saved'),
+    );
+  });
+
+  test('Theme and language preferences persist', () {
+    const preferences = UserPreferences(
+      darkMode: true,
+      languageCode: 'ta',
+      highContrastMap: true,
+    );
+
+    final restored = UserPreferences.fromJson(preferences.toJson());
+
+    expect(restored.darkMode, isTrue);
+    expect(restored.languageCode, 'ta');
+    expect(restored.highContrastMap, isTrue);
+    expect(
+      UserPreferences.fromJson({'languageCode': 'unsupported'}).languageCode,
+      'en',
+    );
   });
 
   test('Emergency plans preserve their scenario and selected routes', () {
@@ -278,6 +371,35 @@ void main() {
     expect(
       building.floorPlans.first.layoutCells,
       contains(LayoutCellType.room),
+    );
+  });
+
+  testWidgets('Profile settings switch language and retain dark mode', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const EvacuationFlowApp(initialStage: AppStage.home),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Profile & Settings'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tamil').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('மொழி'), findsOneWidget);
+    expect(find.text('முகப்பு'), findsOneWidget);
+    await tester.tap(find.text('இருள் முறை'));
+    await tester.pumpAndSettle();
+
+    final preferences = await AuthService().loadPreferences();
+    expect(preferences.languageCode, 'ta');
+    expect(preferences.darkMode, isTrue);
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
     );
   });
 
