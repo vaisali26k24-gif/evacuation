@@ -14,6 +14,22 @@ enum PlanStatus {
   }
 }
 
+enum EmergencyScenario {
+  fire('Fire'),
+  earthquake('Earthquake'),
+  gasLeakage('Gas Leakage');
+
+  const EmergencyScenario(this.label);
+  final String label;
+
+  static EmergencyScenario fromName(String? value) {
+    return EmergencyScenario.values.firstWhere(
+      (scenario) => scenario.name == value,
+      orElse: () => EmergencyScenario.fire,
+    );
+  }
+}
+
 enum SafetyCategory {
   exit('Emergency Exit'),
   stairs('Staircase'),
@@ -324,14 +340,17 @@ class EvacuationRoutePlan {
   final int? startRow;
   final int? startCol;
 
+  SafetyMarker? findExitOnFloor(FloorPlan floor) {
+    return floor.detectedExits
+        .where((exit) => exit.id == exitMarkerId)
+        .firstOrNull;
+  }
+
   List<int>? findPathOnFloor(FloorPlan floor) {
     final cols = floor.layoutCols;
     final rows = floor.layoutRows;
     final total = cols * rows;
-    final exits = floor.detectedExits;
-    final destination = exits
-        .where((exit) => exit.id == exitMarkerId)
-        .firstOrNull;
+    final destination = findExitOnFloor(floor);
     final originRow = startRow;
     final originCol = startCol;
     final destinationRow = destination?.row;
@@ -420,6 +439,47 @@ class EvacuationRoutePlan {
       );
 }
 
+class EmergencyEvacuationPlan {
+  const EmergencyEvacuationPlan({
+    required this.id,
+    required this.scenario,
+    required this.routeIds,
+  });
+
+  final String id;
+  final EmergencyScenario scenario;
+  final List<String> routeIds;
+
+  EmergencyEvacuationPlan copyWith({
+    String? id,
+    EmergencyScenario? scenario,
+    List<String>? routeIds,
+  }) {
+    return EmergencyEvacuationPlan(
+      id: id ?? this.id,
+      scenario: scenario ?? this.scenario,
+      routeIds: routeIds ?? this.routeIds,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'scenario': scenario.name,
+    'routeIds': routeIds,
+  };
+
+  factory EmergencyEvacuationPlan.fromJson(Map<String, dynamic> json) =>
+      EmergencyEvacuationPlan(
+        id: (json['id'] as String?) ?? '',
+        scenario: EmergencyScenario.fromName(json['scenario'] as String?),
+        routeIds:
+            (json['routeIds'] as List<dynamic>?)
+                ?.whereType<String>()
+                .toList() ??
+            const [],
+      );
+}
+
 class BuildingProfile {
   const BuildingProfile({
     required this.id,
@@ -435,6 +495,7 @@ class BuildingProfile {
     this.notes = '',
     this.floorPlans = const [],
     this.evacuationRoutes = const [],
+    this.emergencyPlans = const [],
     required this.updatedAt,
   });
 
@@ -451,6 +512,7 @@ class BuildingProfile {
   final String notes;
   final List<FloorPlan> floorPlans;
   final List<EvacuationRoutePlan> evacuationRoutes;
+  final List<EmergencyEvacuationPlan> emergencyPlans;
   final DateTime updatedAt;
 
   List<FloorPlan> get resolvedFloors => floorPlans.isNotEmpty
@@ -471,6 +533,7 @@ class BuildingProfile {
     String? notes,
     List<FloorPlan>? floorPlans,
     List<EvacuationRoutePlan>? evacuationRoutes,
+    List<EmergencyEvacuationPlan>? emergencyPlans,
     DateTime? updatedAt,
   }) {
     return BuildingProfile(
@@ -487,6 +550,7 @@ class BuildingProfile {
       notes: notes ?? this.notes,
       floorPlans: floorPlans ?? this.floorPlans,
       evacuationRoutes: evacuationRoutes ?? this.evacuationRoutes,
+      emergencyPlans: emergencyPlans ?? this.emergencyPlans,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -507,6 +571,7 @@ class BuildingProfile {
     'evacuationRoutes': evacuationRoutes
         .map((route) => route.toJson())
         .toList(),
+    'emergencyPlans': emergencyPlans.map((plan) => plan.toJson()).toList(),
     'updatedAt': updatedAt.toIso8601String(),
   };
 
@@ -515,6 +580,7 @@ class BuildingProfile {
     final floorsCount = (json['floors'] as int?) ?? 1;
     final rawFloors = json['floorPlans'] as List<dynamic>?;
     final rawRoutes = json['evacuationRoutes'] as List<dynamic>?;
+    final rawEmergencyPlans = json['emergencyPlans'] as List<dynamic>?;
     final parsedFloors = rawFloors == null
         ? FloorPlan.generateDefaults(floorsCount, id)
         : rawFloors
@@ -540,6 +606,12 @@ class BuildingProfile {
           : rawRoutes
                 .whereType<Map<String, dynamic>>()
                 .map(EvacuationRoutePlan.fromJson)
+                .toList(),
+      emergencyPlans: rawEmergencyPlans == null
+          ? const []
+          : rawEmergencyPlans
+                .whereType<Map<String, dynamic>>()
+                .map(EmergencyEvacuationPlan.fromJson)
                 .toList(),
       updatedAt:
           DateTime.tryParse((json['updatedAt'] as String?) ?? '') ??

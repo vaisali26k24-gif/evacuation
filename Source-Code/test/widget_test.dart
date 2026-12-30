@@ -70,6 +70,19 @@ void main() {
     ]);
   });
 
+  test('Emergency plans preserve their scenario and selected routes', () {
+    const plan = EmergencyEvacuationPlan(
+      id: 'plan-1',
+      scenario: EmergencyScenario.gasLeakage,
+      routeIds: ['route-1', 'route-2'],
+    );
+
+    final restored = EmergencyEvacuationPlan.fromJson(plan.toJson());
+
+    expect(restored.scenario, EmergencyScenario.gasLeakage);
+    expect(restored.routeIds, ['route-1', 'route-2']);
+  });
+
   testWidgets('Splash transitions to onboarding on first launch', (
     tester,
   ) async {
@@ -329,6 +342,11 @@ void main() {
     expect(find.text('Floor Evacuation Plans'), findsOneWidget);
     expect(find.text('11 Total Floors • 3 Buildings'), findsOneWidget);
     expect(find.text('Main Corporate Tower'), findsWidgets);
+    await tester.scrollUntilVisible(
+      find.text('Floor 6'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Floor 6'), findsOneWidget);
   });
 
@@ -385,6 +403,40 @@ void main() {
     expect(find.text('West Laboratory'), findsOneWidget);
     expect(
       find.textContaining('Emergency exit: Secondary Exit'),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Plans'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Emergency Scenario Plans'), findsOneWidget);
+    final addPlanButton = find.text('Add Plan').first;
+    await tester.ensureVisible(addPlanButton);
+    await tester.tap(addPlanButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create Emergency Plan'), findsOneWidget);
+    final routeCheckbox = find.byType(CheckboxListTile).first;
+    await tester.ensureVisible(routeCheckbox);
+    await tester.tap(routeCheckbox);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Create Plan'));
+    await tester.tap(find.text('Create Plan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fire Evacuation Plan'), findsOneWidget);
+    expect(find.textContaining('Selected route: Room 203'), findsOneWidget);
+    expect(
+      find.textContaining('Alternative exits: Secondary Exit'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Designated assembly point(s): Not designated'),
       findsOneWidget,
     );
   });

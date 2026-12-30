@@ -92,6 +92,15 @@ class _EvacuationRoutesScreenState extends State<EvacuationRoutesScreen> {
     widget.onUpdateBuilding(
       building.copyWith(
         evacuationRoutes: routes,
+        emergencyPlans: building.emergencyPlans
+            .map(
+              (plan) => plan.copyWith(
+                routeIds: plan.routeIds
+                    .where((routeId) => routeId != route.id)
+                    .toList(),
+              ),
+            )
+            .toList(),
         routeCount: (building.routeCount - 1).clamp(0, building.routeCount),
         updatedAt: DateTime.now(),
       ),
@@ -667,6 +676,28 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
 
   List<SafetyMarker> get _exits => _floor.detectedExits;
 
+  List<_ExitSuggestion> get _exitSuggestions {
+    if (_startRow == null || _startCol == null) return const [];
+    final suggestions = <_ExitSuggestion>[];
+    for (final exit in _exits) {
+      final candidate = EvacuationRoutePlan(
+        id: 'suggestion',
+        floorId: _floor.id,
+        fromLocation: _locationController.text.trim(),
+        exitMarkerId: exit.id,
+        exitLabel: exit.label,
+        startRow: _startRow,
+        startCol: _startCol,
+      );
+      final path = candidate.findPathOnFloor(_floor);
+      if (path != null) {
+        suggestions.add(_ExitSuggestion(exit: exit, steps: path.length - 1));
+      }
+    }
+    suggestions.sort((a, b) => a.steps.compareTo(b.steps));
+    return suggestions;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -733,6 +764,7 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
     final cols = _floor.layoutCols > 0 ? _floor.layoutCols : 8;
     final rows = _floor.layoutRows > 0 ? _floor.layoutRows : 6;
     final cells = _routeLayoutCells(_floor);
+    final exitSuggestions = _exitSuggestions;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -879,6 +911,10 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
                               _startRow = row;
                               _startCol = col;
                               _startPointError = false;
+                              final suggestions = _exitSuggestions;
+                              if (suggestions.isNotEmpty) {
+                                _exitMarkerId = suggestions.first.exit.id;
+                              }
                             }),
                       borderRadius: BorderRadius.circular(6),
                       child: Container(
@@ -942,6 +978,49 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
                     ),
                   ),
                 ),
+              if (_startRow != null && _startCol != null) ...[
+                const SizedBox(height: 10),
+                const Text(
+                  'Automatic exit suggestions',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.slateText,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                if (exitSuggestions.isEmpty)
+                  const Text(
+                    'No reachable mapped exits. Place emergency exits on the floor plan to generate route suggestions.',
+                    style: TextStyle(color: AppColors.mutedText, fontSize: 12),
+                  )
+                else ...[
+                  Text(
+                    'Recommended exit: ${exitSuggestions.first.exit.label} '
+                    '• ${exitSuggestions.first.steps} steps',
+                    style: const TextStyle(
+                      color: AppColors.modernBlue,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: exitSuggestions.map((suggestion) {
+                      return ChoiceChip(
+                        label: Text(
+                          '${suggestion.exit.label} • ${suggestion.steps} steps',
+                        ),
+                        selected: suggestion.exit.id == _exitMarkerId,
+                        onSelected: (_) =>
+                            setState(() => _exitMarkerId = suggestion.exit.id),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ],
               const SizedBox(height: 12),
               if (exits.isEmpty)
                 const Text(
@@ -990,4 +1069,11 @@ class _EvacuationRouteFormResult {
 
   final String buildingId;
   final EvacuationRoutePlan route;
+}
+
+class _ExitSuggestion {
+  const _ExitSuggestion({required this.exit, required this.steps});
+
+  final SafetyMarker exit;
+  final int steps;
 }
