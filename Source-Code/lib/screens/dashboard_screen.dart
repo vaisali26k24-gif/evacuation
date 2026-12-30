@@ -1,24 +1,49 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/building_profile.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/evacuation_logo.dart';
+import 'building_form_sheet.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
     super.key,
     required this.user,
+    required this.buildings,
+    required this.onAddBuilding,
+    required this.onUpdateBuilding,
     required this.onNavigateTab,
     required this.onLogout,
   });
 
   final UserAccount? user;
+  final List<BuildingProfile> buildings;
+  final ValueChanged<BuildingProfile> onAddBuilding;
+  final ValueChanged<BuildingProfile> onUpdateBuilding;
   final ValueChanged<int> onNavigateTab;
   final VoidCallback onLogout;
+
+  Future<void> _openAddBuilding(BuildContext context) async {
+    final created = await BuildingFormSheet.show(context);
+    if (created != null) {
+      onAddBuilding(created);
+    }
+  }
+
+  Future<void> _openEditBuilding(BuildContext context, BuildingProfile building) async {
+    final updated = await BuildingFormSheet.show(context, existing: building);
+    if (updated != null) {
+      onUpdateBuilding(updated);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final firstName = (user?.name.trim().split(' ').firstOrNull ?? 'Safety Lead');
+    final totalExits = buildings.fold<int>(0, (sum, b) => sum + b.exitCount);
+    final totalRoutes = buildings.fold<int>(0, (sum, b) => sum + b.routeCount);
+    final totalGear = buildings.fold<int>(0, (sum, b) => sum + b.equipmentCount);
 
     return SafeArea(
       child: ListView(
@@ -108,7 +133,7 @@ class DashboardScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Manage floor layouts, mark exits and safety equipment, and verify clear evacuation routes.',
+                  'Manage building profiles, mark exits and safety equipment, and verify clear evacuation routes.',
                   style: TextStyle(color: Colors.white70, height: 1.4),
                 ),
                 const SizedBox(height: 18),
@@ -116,14 +141,14 @@ class DashboardScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: FilledButton.icon(
-                        onPressed: () => onNavigateTab(1),
+                        onPressed: () => _openAddBuilding(context),
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.pureWhite,
                           foregroundColor: AppColors.modernBlue,
                           minimumSize: const Size(0, 46),
                         ),
-                        icon: const Icon(Icons.apartment_rounded, size: 18),
-                        label: const Text('Buildings'),
+                        icon: const Icon(Icons.add_business_rounded, size: 18),
+                        label: const Text('New Building'),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -146,20 +171,20 @@ class DashboardScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Row(
-            children: const [
+            children: [
               Expanded(
                 child: _MetricCard(
                   label: 'Buildings',
-                  value: '3',
+                  value: '${buildings.length}',
                   icon: Icons.domain_rounded,
                   accent: AppColors.modernBlue,
                 ),
               ),
-              SizedBox(width: 12),
+              const SizedBox(width: 12),
               Expanded(
                 child: _MetricCard(
                   label: 'Marked Exits',
-                  value: '12',
+                  value: '$totalExits',
                   icon: Icons.exit_to_app_rounded,
                   accent: AppColors.emergencyRed,
                 ),
@@ -168,20 +193,20 @@ class DashboardScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Row(
-            children: const [
+            children: [
               Expanded(
                 child: _MetricCard(
                   label: 'Safe Routes',
-                  value: '8',
+                  value: '$totalRoutes',
                   icon: Icons.route_rounded,
                   accent: AppColors.modernBlue,
                 ),
               ),
-              SizedBox(width: 12),
+              const SizedBox(width: 12),
               Expanded(
                 child: _MetricCard(
                   label: 'Safety Gear',
-                  value: '18',
+                  value: '$totalGear',
                   icon: Icons.fire_extinguisher_rounded,
                   accent: AppColors.emergencyRed,
                 ),
@@ -210,12 +235,12 @@ class DashboardScreen extends StatelessWidget {
                 title: 'Add Building',
                 subtitle: 'Layouts & floors',
                 accent: AppColors.modernBlue,
-                onTap: () => onNavigateTab(1),
+                onTap: () => _openAddBuilding(context),
               ),
               _ActionTile(
                 icon: Icons.door_front_door_outlined,
-                title: 'Mark Exits',
-                subtitle: 'Stairs & doors',
+                title: 'Manage Buildings',
+                subtitle: 'Profiles & exits',
                 accent: AppColors.emergencyRed,
                 onTap: () => onNavigateTab(1),
               ),
@@ -248,28 +273,41 @@ class DashboardScreen extends StatelessWidget {
               ),
               TextButton(
                 onPressed: () => onNavigateTab(1),
-                child: const Text('View all'),
+                child: const Text('Manage all'),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          const _BuildingSummaryCard(
-            name: 'Main Corporate Tower',
-            details: '6 Floors • 5 Exits • 4 Routes',
-            verified: true,
-          ),
-          const SizedBox(height: 10),
-          const _BuildingSummaryCard(
-            name: 'East Wing Research Lab',
-            details: '3 Floors • 4 Exits • 2 Routes',
-            verified: true,
-          ),
-          const SizedBox(height: 10),
-          const _BuildingSummaryCard(
-            name: 'Logistics Warehouse B',
-            details: '2 Floors • 3 Exits • 2 Routes',
-            verified: false,
-          ),
+          if (buildings.isEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    const Text(
+                      'No buildings added yet.',
+                      style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.slateText),
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton.icon(
+                      onPressed: () => _openAddBuilding(context),
+                      icon: const Icon(Icons.add_business_rounded),
+                      label: const Text('Add First Building'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            ...buildings.take(4).map(
+                  (building) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _BuildingSummaryCard(
+                      building: building,
+                      onTap: () => _openEditBuilding(context, building),
+                    ),
+                  ),
+                ),
         ],
       ),
     );
@@ -395,22 +433,25 @@ class _ActionTile extends StatelessWidget {
 
 class _BuildingSummaryCard extends StatelessWidget {
   const _BuildingSummaryCard({
-    required this.name,
-    required this.details,
-    required this.verified,
+    required this.building,
+    required this.onTap,
   });
 
-  final String name;
-  final String details;
-  final bool verified;
+  final BuildingProfile building;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final badgeColor = verified ? AppColors.modernBlue : AppColors.emergencyRed;
-    final badgeBg = verified ? AppColors.softBlue : AppColors.softRed;
+    final (badgeColor, badgeBg) = switch (building.planStatus) {
+      PlanStatus.verified => (AppColors.modernBlue, AppColors.softBlue),
+      PlanStatus.needsReview => (AppColors.emergencyRed, AppColors.softRed),
+      PlanStatus.draft => (AppColors.mutedText, AppColors.lightGrey),
+    };
 
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: ListTile(
+        onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         leading: Container(
           padding: const EdgeInsets.all(10),
@@ -421,10 +462,13 @@ class _BuildingSummaryCard extends StatelessWidget {
           child: const Icon(Icons.apartment_rounded, color: AppColors.modernBlue),
         ),
         title: Text(
-          name,
+          building.name,
           style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.slateText),
         ),
-        subtitle: Text(details, style: const TextStyle(color: AppColors.mutedText)),
+        subtitle: Text(
+          '${building.floors} Floors • ${building.exitCount} Exits • ${building.routeCount} Routes',
+          style: const TextStyle(color: AppColors.mutedText),
+        ),
         trailing: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
@@ -432,7 +476,7 @@ class _BuildingSummaryCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(99),
           ),
           child: Text(
-            verified ? 'Verified' : 'Review',
+            building.planStatus.label,
             style: TextStyle(
               color: badgeColor,
               fontSize: 12,
