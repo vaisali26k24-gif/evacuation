@@ -36,6 +36,7 @@ enum SafetyCategory {
 enum LayoutCellType {
   empty('Clear'),
   wall('Wall'),
+  room('Room'),
   corridor('Corridor'),
   exit('Exit'),
   stairs('Stairs'),
@@ -48,16 +49,17 @@ enum LayoutCellType {
   final String label;
 
   SafetyCategory? get toSafetyCategory => switch (this) {
-        LayoutCellType.exit => SafetyCategory.exit,
-        LayoutCellType.stairs => SafetyCategory.stairs,
-        LayoutCellType.extinguisher => SafetyCategory.extinguisher,
-        LayoutCellType.firstAid => SafetyCategory.firstAid,
-        LayoutCellType.fireAlarm => SafetyCategory.fireAlarm,
-        LayoutCellType.assemblyPoint => SafetyCategory.assemblyPoint,
-        _ => null,
-      };
+    LayoutCellType.exit => SafetyCategory.exit,
+    LayoutCellType.stairs => SafetyCategory.stairs,
+    LayoutCellType.extinguisher => SafetyCategory.extinguisher,
+    LayoutCellType.firstAid => SafetyCategory.firstAid,
+    LayoutCellType.fireAlarm => SafetyCategory.fireAlarm,
+    LayoutCellType.assemblyPoint => SafetyCategory.assemblyPoint,
+    _ => null,
+  };
 
-  static LayoutCellType fromSafetyCategory(SafetyCategory category) => switch (category) {
+  static LayoutCellType fromSafetyCategory(SafetyCategory category) =>
+      switch (category) {
         SafetyCategory.exit => LayoutCellType.exit,
         SafetyCategory.stairs => LayoutCellType.stairs,
         SafetyCategory.extinguisher => LayoutCellType.extinguisher,
@@ -114,24 +116,24 @@ class SafetyMarker {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'category': category.name,
-        'label': label,
-        'location': location,
-        'row': row,
-        'col': col,
-        'notes': notes,
-      };
+    'id': id,
+    'category': category.name,
+    'label': label,
+    'location': location,
+    'row': row,
+    'col': col,
+    'notes': notes,
+  };
 
   factory SafetyMarker.fromJson(Map<String, dynamic> json) => SafetyMarker(
-        id: (json['id'] as String?) ?? '',
-        category: SafetyCategory.fromName(json['category'] as String?),
-        label: (json['label'] as String?) ?? '',
-        location: (json['location'] as String?) ?? '',
-        row: json['row'] as int?,
-        col: json['col'] as int?,
-        notes: (json['notes'] as String?) ?? '',
-      );
+    id: (json['id'] as String?) ?? '',
+    category: SafetyCategory.fromName(json['category'] as String?),
+    label: (json['label'] as String?) ?? '',
+    location: (json['location'] as String?) ?? '',
+    row: json['row'] as int?,
+    col: json['col'] as int?,
+    notes: (json['notes'] as String?) ?? '',
+  );
 }
 
 class FloorPlan {
@@ -193,9 +195,8 @@ class FloorPlan {
     ];
   }
 
-  List<SafetyMarker> get detectedExits => resolvedMarkers
-      .where((m) => m.category == SafetyCategory.exit)
-      .toList();
+  List<SafetyMarker> get detectedExits =>
+      resolvedMarkers.where((m) => m.category == SafetyCategory.exit).toList();
 
   String get layoutStatusLabel {
     if (hasUploadedPlan && hasManualLayout) return 'Uploaded + Manual';
@@ -232,8 +233,12 @@ class FloorPlan {
       zoneSummary: zoneSummary ?? this.zoneSummary,
       exitCount: exitCount ?? this.exitCount,
       equipmentCount: equipmentCount ?? this.equipmentCount,
-      uploadedPlanName: clearUploadedPlan ? null : (uploadedPlanName ?? this.uploadedPlanName),
-      uploadedPlanSource: clearUploadedPlan ? null : (uploadedPlanSource ?? this.uploadedPlanSource),
+      uploadedPlanName: clearUploadedPlan
+          ? null
+          : (uploadedPlanName ?? this.uploadedPlanName),
+      uploadedPlanSource: clearUploadedPlan
+          ? null
+          : (uploadedPlanSource ?? this.uploadedPlanSource),
       layoutCols: layoutCols ?? this.layoutCols,
       layoutRows: layoutRows ?? this.layoutRows,
       layoutCells: layoutCells ?? this.layoutCells,
@@ -242,19 +247,19 @@ class FloorPlan {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'levelNumber': levelNumber,
-        'name': name,
-        'zoneSummary': zoneSummary,
-        'exitCount': exitCount,
-        'equipmentCount': equipmentCount,
-        'uploadedPlanName': uploadedPlanName,
-        'uploadedPlanSource': uploadedPlanSource,
-        'layoutCols': layoutCols,
-        'layoutRows': layoutRows,
-        'layoutCells': layoutCells.map((c) => c.name).toList(),
-        'markers': resolvedMarkers.map((m) => m.toJson()).toList(),
-      };
+    'id': id,
+    'levelNumber': levelNumber,
+    'name': name,
+    'zoneSummary': zoneSummary,
+    'exitCount': exitCount,
+    'equipmentCount': equipmentCount,
+    'uploadedPlanName': uploadedPlanName,
+    'uploadedPlanSource': uploadedPlanSource,
+    'layoutCols': layoutCols,
+    'layoutRows': layoutRows,
+    'layoutCells': layoutCells.map((c) => c.name).toList(),
+    'markers': resolvedMarkers.map((m) => m.toJson()).toList(),
+  };
 
   factory FloorPlan.fromJson(Map<String, dynamic> json) {
     final rawCells = json['layoutCells'] as List<dynamic>?;
@@ -276,9 +281,9 @@ class FloorPlan {
       markers: rawMarkers == null
           ? const []
           : rawMarkers
-              .whereType<Map<String, dynamic>>()
-              .map(SafetyMarker.fromJson)
-              .toList(),
+                .whereType<Map<String, dynamic>>()
+                .map(SafetyMarker.fromJson)
+                .toList(),
     );
   }
 
@@ -290,7 +295,9 @@ class FloorPlan {
         id: '$buildingId-fl-$level',
         levelNumber: level,
         name: level == 1 ? 'Ground / Floor 1' : 'Floor $level',
-        zoneSummary: level == 1 ? 'Main Lobby, Reception' : 'Offices & Corridors',
+        zoneSummary: level == 1
+            ? 'Main Lobby, Reception'
+            : 'Offices & Corridors',
         exitCount: 2,
         equipmentCount: 2,
       );
@@ -322,7 +329,9 @@ class EvacuationRoutePlan {
     final rows = floor.layoutRows;
     final total = cols * rows;
     final exits = floor.detectedExits;
-    final destination = exits.where((exit) => exit.id == exitMarkerId).firstOrNull;
+    final destination = exits
+        .where((exit) => exit.id == exitMarkerId)
+        .firstOrNull;
     final originRow = startRow;
     final originCol = startCol;
     final destinationRow = destination?.row;
@@ -390,14 +399,14 @@ class EvacuationRoutePlan {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'floorId': floorId,
-        'fromLocation': fromLocation,
-        'exitMarkerId': exitMarkerId,
-        'exitLabel': exitLabel,
-        'startRow': startRow,
-        'startCol': startCol,
-      };
+    'id': id,
+    'floorId': floorId,
+    'fromLocation': fromLocation,
+    'exitMarkerId': exitMarkerId,
+    'exitLabel': exitLabel,
+    'startRow': startRow,
+    'startCol': startCol,
+  };
 
   factory EvacuationRoutePlan.fromJson(Map<String, dynamic> json) =>
       EvacuationRoutePlan(
@@ -444,8 +453,9 @@ class BuildingProfile {
   final List<EvacuationRoutePlan> evacuationRoutes;
   final DateTime updatedAt;
 
-  List<FloorPlan> get resolvedFloors =>
-      floorPlans.isNotEmpty ? floorPlans : FloorPlan.generateDefaults(floors, id);
+  List<FloorPlan> get resolvedFloors => floorPlans.isNotEmpty
+      ? floorPlans
+      : FloorPlan.generateDefaults(floors, id);
 
   BuildingProfile copyWith({
     String? id,
@@ -482,21 +492,23 @@ class BuildingProfile {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'type': type,
-        'address': address,
-        'floors': floors,
-        'maxOccupancy': maxOccupancy,
-        'exitCount': exitCount,
-        'routeCount': routeCount,
-        'equipmentCount': equipmentCount,
-        'planStatus': planStatus.name,
-        'notes': notes,
-        'floorPlans': resolvedFloors.map((f) => f.toJson()).toList(),
-        'evacuationRoutes': evacuationRoutes.map((route) => route.toJson()).toList(),
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'id': id,
+    'name': name,
+    'type': type,
+    'address': address,
+    'floors': floors,
+    'maxOccupancy': maxOccupancy,
+    'exitCount': exitCount,
+    'routeCount': routeCount,
+    'equipmentCount': equipmentCount,
+    'planStatus': planStatus.name,
+    'notes': notes,
+    'floorPlans': resolvedFloors.map((f) => f.toJson()).toList(),
+    'evacuationRoutes': evacuationRoutes
+        .map((route) => route.toJson())
+        .toList(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   factory BuildingProfile.fromJson(Map<String, dynamic> json) {
     final id = (json['id'] as String?) ?? '';
@@ -506,9 +518,9 @@ class BuildingProfile {
     final parsedFloors = rawFloors == null
         ? FloorPlan.generateDefaults(floorsCount, id)
         : rawFloors
-            .whereType<Map<String, dynamic>>()
-            .map(FloorPlan.fromJson)
-            .toList();
+              .whereType<Map<String, dynamic>>()
+              .map(FloorPlan.fromJson)
+              .toList();
 
     return BuildingProfile(
       id: id,
@@ -526,10 +538,12 @@ class BuildingProfile {
       evacuationRoutes: rawRoutes == null
           ? const []
           : rawRoutes
-              .whereType<Map<String, dynamic>>()
-              .map(EvacuationRoutePlan.fromJson)
-              .toList(),
-      updatedAt: DateTime.tryParse((json['updatedAt'] as String?) ?? '') ?? DateTime.now(),
+                .whereType<Map<String, dynamic>>()
+                .map(EvacuationRoutePlan.fromJson)
+                .toList(),
+      updatedAt:
+          DateTime.tryParse((json['updatedAt'] as String?) ?? '') ??
+          DateTime.now(),
     );
   }
 }

@@ -52,7 +52,27 @@ void main() {
     expect(route.findPathOnFloor(floor), [0, 3, 4, 5, 2]);
   });
 
-  testWidgets('Splash transitions to onboarding on first launch', (tester) async {
+  test('Room tiles persist in a saved floor map', () {
+    final floor = FloorPlan(
+      id: 'floor-rooms',
+      levelNumber: 1,
+      name: 'Floor 1',
+      layoutCols: 2,
+      layoutRows: 1,
+      layoutCells: [LayoutCellType.room, LayoutCellType.corridor],
+    );
+
+    final restored = FloorPlan.fromJson(floor.toJson());
+
+    expect(restored.layoutCells, [
+      LayoutCellType.room,
+      LayoutCellType.corridor,
+    ]);
+  });
+
+  testWidgets('Splash transitions to onboarding on first launch', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const EvacuationFlowApp(splashDuration: Duration(milliseconds: 50)),
     );
@@ -66,7 +86,9 @@ void main() {
     expect(find.text('Continue'), findsOneWidget);
   });
 
-  testWidgets('Onboarding leads to registration and home dashboard', (tester) async {
+  testWidgets('Onboarding leads to registration and home dashboard', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const EvacuationFlowApp(initialStage: AppStage.onboarding),
     );
@@ -100,44 +122,49 @@ void main() {
     expect(find.text('Main Corporate Tower'), findsOneWidget);
   });
 
-  testWidgets('User can add a new building profile and view it in Buildings tab', (tester) async {
-    await tester.pumpWidget(
-      const EvacuationFlowApp(initialStage: AppStage.home),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'User can add a new building profile and view it in Buildings tab',
+    (tester) async {
+      await tester.pumpWidget(
+        const EvacuationFlowApp(initialStage: AppStage.home),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('Buildings'),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Buildings'),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Building Profiles'), findsOneWidget);
-    expect(find.text('Main Corporate Tower'), findsOneWidget);
+      expect(find.text('Building Profiles'), findsOneWidget);
+      expect(find.text('Main Corporate Tower'), findsOneWidget);
 
-    await tester.tap(find.text('Add Building'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Add Building'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Add Building Profile'), findsOneWidget);
+      expect(find.text('Add Building Profile'), findsOneWidget);
 
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'North Campus Annex');
-    await tester.enterText(fields.at(1), '75 University Dr');
-    await tester.tap(find.text('School'));
-    await tester.enterText(fields.at(2), '4');
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'North Campus Annex');
+      await tester.enterText(fields.at(1), '75 University Dr');
+      await tester.tap(find.text('School'));
+      await tester.enterText(fields.at(2), '4');
 
-    await tester.ensureVisible(find.text('Save Building Profile'));
-    await tester.tap(find.text('Save Building Profile'));
-    await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Save Building Profile'));
+      await tester.tap(find.text('Save Building Profile'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('North Campus Annex'), findsOneWidget);
-    expect(find.textContaining('School • 75 University Dr'), findsOneWidget);
-    expect(find.textContaining('4 Floors'), findsOneWidget);
-  });
+      expect(find.text('North Campus Annex'), findsOneWidget);
+      expect(find.textContaining('School • 75 University Dr'), findsOneWidget);
+      expect(find.textContaining('4 Floors'), findsOneWidget);
+    },
+  );
 
-  testWidgets('User can view, edit, and delete profile and preferences', (tester) async {
+  testWidgets('User can view, edit, and delete profile and preferences', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const EvacuationFlowApp(initialStage: AppStage.home),
     );
@@ -210,35 +237,40 @@ void main() {
     expect(find.textContaining('7 Floors configured'), findsOneWidget);
   });
 
-  testWidgets('Building details page displays floor info and emergency safety details', (tester) async {
-    await tester.pumpWidget(
-      const EvacuationFlowApp(initialStage: AppStage.home),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'Building details page displays floor info and emergency safety details',
+    (tester) async {
+      await tester.pumpWidget(
+        const EvacuationFlowApp(initialStage: AppStage.home),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('Buildings'),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Buildings'),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Main Corporate Tower'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Main Corporate Tower'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Building Details'), findsOneWidget);
-    expect(find.text('Emergency Safety Details'), findsOneWidget);
-    expect(find.text('Safety Protocols & Assembly Notes'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Floor Information (6)'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('Floor Information (6)'), findsOneWidget);
-  });
+      expect(find.text('Building Details'), findsOneWidget);
+      expect(find.text('Emergency Safety Details'), findsOneWidget);
+      expect(find.text('Safety Protocols & Assembly Notes'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Floor Information (6)'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Floor Information (6)'), findsOneWidget);
+    },
+  );
 
-  testWidgets('User can upload floor plan or create manual layout', (tester) async {
+  testWidgets('User can upload floor plan or create manual layout', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const EvacuationFlowApp(initialStage: AppStage.home),
     );
@@ -278,7 +310,9 @@ void main() {
     expect(find.textContaining('Uploaded + Manual'), findsOneWidget);
   });
 
-  testWidgets('Plans tab displays all building floors and evacuation plans', (tester) async {
+  testWidgets('Plans tab displays all building floors and evacuation plans', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const EvacuationFlowApp(initialStage: AppStage.home),
     );
@@ -298,7 +332,9 @@ void main() {
     expect(find.text('Floor 6'), findsOneWidget);
   });
 
-  testWidgets('User can create routes from different locations to exits', (tester) async {
+  testWidgets('User can create routes from different locations to exits', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const EvacuationFlowApp(initialStage: AppStage.home),
     );
@@ -316,10 +352,7 @@ void main() {
     await tester.tap(find.text('Create Route'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.byType(TextFormField),
-      'Room 203',
-    );
+    await tester.enterText(find.byType(TextFormField), 'Room 203');
     final firstStart = find.byKey(const ValueKey('route-origin-2-2'));
     await tester.ensureVisible(firstStart);
     await tester.tap(firstStart);
@@ -333,10 +366,7 @@ void main() {
 
     await tester.tap(find.text('Create Route'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byType(TextFormField),
-      'West Laboratory',
-    );
+    await tester.enterText(find.byType(TextFormField), 'West Laboratory');
     final secondStart = find.byKey(const ValueKey('route-origin-3-3'));
     await tester.ensureVisible(secondStart);
     await tester.tap(secondStart);
@@ -353,10 +383,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('West Laboratory'), findsOneWidget);
-    expect(find.textContaining('Emergency exit: Secondary Exit'), findsOneWidget);
+    expect(
+      find.textContaining('Emergency exit: Secondary Exit'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('Emergency Exit Management adds, edits, and deletes markers', (tester) async {
+  testWidgets('Emergency Exit Management adds, edits, and deletes markers', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const EvacuationFlowApp(initialStage: AppStage.home),
     );

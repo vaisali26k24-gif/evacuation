@@ -103,8 +103,8 @@ class _EvacuationRoutesScreenState extends State<EvacuationRoutesScreen> {
     final visibleBuildings = _selectedBuildingId == null
         ? widget.buildings
         : widget.buildings
-            .where((building) => building.id == _selectedBuildingId)
-            .toList();
+              .where((building) => building.id == _selectedBuildingId)
+              .toList();
     final savedRouteCount = visibleBuildings.fold<int>(
       0,
       (total, building) => total + building.evacuationRoutes.length,
@@ -129,16 +129,15 @@ class _EvacuationRoutesScreenState extends State<EvacuationRoutesScreen> {
             Text(
               'Evacuation Routes',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.slateText,
-                  ),
+                fontWeight: FontWeight.w800,
+                color: AppColors.slateText,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               'Connect rooms and other locations to an emergency exit on each floor.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.mutedText,
-                  ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: AppColors.mutedText),
             ),
             const SizedBox(height: 16),
             Card(
@@ -194,8 +193,8 @@ class _EvacuationRoutesScreenState extends State<EvacuationRoutesScreen> {
                           onSelected: (_) => setState(
                             () => _selectedBuildingId =
                                 _selectedBuildingId == building.id
-                                    ? null
-                                    : building.id,
+                                ? null
+                                : building.id,
                           ),
                         ),
                       ),
@@ -224,7 +223,8 @@ class _EvacuationRoutesScreenState extends State<EvacuationRoutesScreen> {
                     children: [
                       Text(
                         building.name,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
                               fontWeight: FontWeight.w800,
                               color: AppColors.slateText,
                             ),
@@ -343,10 +343,7 @@ class _EvacuationRoutesScreenState extends State<EvacuationRoutesScreen> {
 }
 
 class _EvacuationRouteMap extends StatelessWidget {
-  const _EvacuationRouteMap({
-    required this.floor,
-    required this.route,
-  });
+  const _EvacuationRouteMap({required this.floor, required this.route});
 
   final FloorPlan floor;
   final EvacuationRoutePlan route;
@@ -382,7 +379,7 @@ class _EvacuationRouteMap extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Floor-wise route map • ${floor.name}',
+            'Detailed evacuation map • ${floor.name}',
             style: const TextStyle(
               fontWeight: FontWeight.w700,
               color: AppColors.slateText,
@@ -408,8 +405,8 @@ class _EvacuationRouteMap extends StatelessWidget {
                 final designatedAtCell = exitAtCell.any(
                   (exit) => exit.id == route.exitMarkerId,
                 );
-                final alternativeAtCell = exitAtCell.isNotEmpty &&
-                    !designatedAtCell;
+                final alternativeAtCell =
+                    exitAtCell.isNotEmpty && !designatedAtCell;
                 final isStart = index == startIndex;
                 final pathPosition = path?.indexOf(index) ?? -1;
 
@@ -455,16 +452,16 @@ class _EvacuationRouteMap extends StatelessWidget {
                   child = cell == LayoutCellType.empty
                       ? const SizedBox.shrink()
                       : Icon(
-                          _layoutCellIcon(cell),
-                          color: _layoutCellColor(cell),
+                          _routeLayoutCellIcon(cell),
+                          color: _routeLayoutCellColor(cell),
                           size: 15,
                         );
                   background = cell == LayoutCellType.empty
                       ? AppColors.pureWhite
-                      : _layoutCellColor(cell).withValues(alpha: 0.15);
+                      : _routeLayoutCellColor(cell).withValues(alpha: 0.15);
                   border = cell == LayoutCellType.empty
                       ? AppColors.borderGrey
-                      : _layoutCellColor(cell);
+                      : _routeLayoutCellColor(cell);
                 }
 
                 return Container(
@@ -504,6 +501,26 @@ class _EvacuationRouteMap extends StatelessWidget {
                 color: Colors.orange,
                 label: 'Alternative exit',
               ),
+              _RouteMapLegend(
+                icon: Icons.meeting_room_outlined,
+                color: AppColors.deepBlue,
+                label: 'Room',
+              ),
+              _RouteMapLegend(
+                icon: Icons.linear_scale_rounded,
+                color: AppColors.modernBlue,
+                label: 'Corridor',
+              ),
+              _RouteMapLegend(
+                icon: Icons.stairs_outlined,
+                color: AppColors.deepBlue,
+                label: 'Staircase',
+              ),
+              _RouteMapLegend(
+                icon: Icons.groups_outlined,
+                color: AppColors.modernBlue,
+                label: 'Assembly point',
+              ),
             ],
           ),
           if (path == null)
@@ -513,10 +530,10 @@ class _EvacuationRouteMap extends StatelessWidget {
                 route.startRow == null || route.startCol == null
                     ? 'Edit this route and select its starting point to show directional arrows.'
                     : designatedExit == null ||
-                            designatedExit.row == null ||
-                            designatedExit.col == null
-                        ? 'Place the designated exit on this floor plan to show directional arrows.'
-                        : 'No clear path was found. Check the floor layout for blocked cells.',
+                          designatedExit.row == null ||
+                          designatedExit.col == null
+                    ? 'Place the designated exit on this floor plan to show directional arrows.'
+                    : 'No clear path was found. Check the floor layout for blocked cells.',
                 style: const TextStyle(
                   color: AppColors.mutedText,
                   fontSize: 12,
@@ -546,30 +563,6 @@ class _EvacuationRouteMap extends StatelessWidget {
     if (next == current - 1) return Icons.arrow_back_rounded;
     return Icons.arrow_forward_rounded;
   }
-
-  Color _layoutCellColor(LayoutCellType cell) => switch (cell) {
-        LayoutCellType.empty => AppColors.mutedText,
-        LayoutCellType.wall => AppColors.slateText,
-        LayoutCellType.corridor => AppColors.modernBlue,
-        LayoutCellType.exit => AppColors.emergencyRed,
-        LayoutCellType.stairs => AppColors.deepBlue,
-        LayoutCellType.extinguisher => AppColors.emergencyRed,
-        LayoutCellType.firstAid => AppColors.modernBlue,
-        LayoutCellType.fireAlarm => AppColors.emergencyRed,
-        LayoutCellType.assemblyPoint => AppColors.modernBlue,
-      };
-
-  IconData _layoutCellIcon(LayoutCellType cell) => switch (cell) {
-        LayoutCellType.empty => Icons.circle_outlined,
-        LayoutCellType.wall => Icons.crop_square_rounded,
-        LayoutCellType.corridor => Icons.linear_scale_rounded,
-        LayoutCellType.exit => Icons.exit_to_app_rounded,
-        LayoutCellType.stairs => Icons.stairs_outlined,
-        LayoutCellType.extinguisher => Icons.fire_extinguisher_rounded,
-        LayoutCellType.firstAid => Icons.medical_services_outlined,
-        LayoutCellType.fireAlarm => Icons.campaign_outlined,
-        LayoutCellType.assemblyPoint => Icons.groups_outlined,
-      };
 }
 
 class _RouteMapLegend extends StatelessWidget {
@@ -608,6 +601,32 @@ List<LayoutCellType> _routeLayoutCells(FloorPlan floor) {
       : List<LayoutCellType>.filled(total, LayoutCellType.empty);
 }
 
+Color _routeLayoutCellColor(LayoutCellType cell) => switch (cell) {
+  LayoutCellType.empty => AppColors.mutedText,
+  LayoutCellType.wall => AppColors.slateText,
+  LayoutCellType.room => AppColors.deepBlue,
+  LayoutCellType.corridor => AppColors.modernBlue,
+  LayoutCellType.exit => AppColors.emergencyRed,
+  LayoutCellType.stairs => AppColors.deepBlue,
+  LayoutCellType.extinguisher => AppColors.emergencyRed,
+  LayoutCellType.firstAid => AppColors.modernBlue,
+  LayoutCellType.fireAlarm => AppColors.emergencyRed,
+  LayoutCellType.assemblyPoint => AppColors.modernBlue,
+};
+
+IconData _routeLayoutCellIcon(LayoutCellType cell) => switch (cell) {
+  LayoutCellType.empty => Icons.circle_outlined,
+  LayoutCellType.wall => Icons.crop_square_rounded,
+  LayoutCellType.room => Icons.meeting_room_outlined,
+  LayoutCellType.corridor => Icons.linear_scale_rounded,
+  LayoutCellType.exit => Icons.exit_to_app_rounded,
+  LayoutCellType.stairs => Icons.stairs_outlined,
+  LayoutCellType.extinguisher => Icons.fire_extinguisher_rounded,
+  LayoutCellType.firstAid => Icons.medical_services_outlined,
+  LayoutCellType.fireAlarm => Icons.campaign_outlined,
+  LayoutCellType.assemblyPoint => Icons.groups_outlined,
+};
+
 class _EvacuationRouteFormSheet extends StatefulWidget {
   const _EvacuationRouteFormSheet({
     required this.buildings,
@@ -624,8 +643,7 @@ class _EvacuationRouteFormSheet extends StatefulWidget {
       _EvacuationRouteFormSheetState();
 }
 
-class _EvacuationRouteFormSheetState
-    extends State<_EvacuationRouteFormSheet> {
+class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _locationController;
   late String _buildingId;
@@ -636,16 +654,16 @@ class _EvacuationRouteFormSheetState
   bool _startPointError = false;
 
   BuildingProfile get _building => widget.buildings.firstWhere(
-        (item) => item.id == _buildingId,
-        orElse: () => widget.buildings.first,
-      );
+    (item) => item.id == _buildingId,
+    orElse: () => widget.buildings.first,
+  );
 
   List<FloorPlan> get _floors => _building.resolvedFloors;
 
   FloorPlan get _floor => _floors.firstWhere(
-        (item) => item.id == _floorId,
-        orElse: () => _floors.first,
-      );
+    (item) => item.id == _floorId,
+    orElse: () => _floors.first,
+  );
 
   List<SafetyMarker> get _exits => _floor.detectedExits;
 
@@ -663,7 +681,8 @@ class _EvacuationRouteFormSheetState
     );
     _floorId = selectedFloor.id;
     final exits = selectedFloor.detectedExits;
-    _exitMarkerId = exits.any((exit) => exit.id == widget.existing?.exitMarkerId)
+    _exitMarkerId =
+        exits.any((exit) => exit.id == widget.existing?.exitMarkerId)
         ? widget.existing!.exitMarkerId
         : exits.firstOrNull?.id;
     _startRow = widget.existing?.startRow;
@@ -685,14 +704,13 @@ class _EvacuationRouteFormSheetState
       setState(() => _startPointError = true);
       return;
     }
-    final exit = _exits.firstWhere(
-      (marker) => marker.id == _exitMarkerId,
-    );
+    final exit = _exits.firstWhere((marker) => marker.id == _exitMarkerId);
     Navigator.of(context).pop(
       _EvacuationRouteFormResult(
         buildingId: _building.id,
         route: EvacuationRoutePlan(
-          id: widget.existing?.id ??
+          id:
+              widget.existing?.id ??
               'route-${DateTime.now().microsecondsSinceEpoch}',
           floorId: _floor.id,
           fromLocation: _locationController.text.trim(),
@@ -734,10 +752,11 @@ class _EvacuationRouteFormSheetState
                 children: [
                   Expanded(
                     child: Text(
-                      isEdit ? 'Edit Evacuation Route' : 'Create Evacuation Route',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                      isEdit
+                          ? 'Edit Evacuation Route'
+                          : 'Create Evacuation Route',
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                   ),
                   IconButton(
@@ -773,7 +792,11 @@ class _EvacuationRouteFormSheetState
                       _buildingId = value;
                       _floorId = building.resolvedFloors.first.id;
                       _exitMarkerId = building
-                          .resolvedFloors.first.detectedExits.firstOrNull?.id;
+                          .resolvedFloors
+                          .first
+                          .detectedExits
+                          .firstOrNull
+                          ?.id;
                       _startRow = null;
                       _startCol = null;
                       _startPointError = false;
@@ -813,10 +836,9 @@ class _EvacuationRouteFormSheetState
                   hintText: 'e.g. Room 203, West Lab, or Main Lobby',
                   prefixIcon: Icon(Icons.room_outlined),
                 ),
-                validator: (value) =>
-                    (value == null || value.trim().isEmpty)
-                        ? 'Enter a starting room or location'
-                        : null,
+                validator: (value) => (value == null || value.trim().isEmpty)
+                    ? 'Enter a starting room or location'
+                    : null,
               ),
               const SizedBox(height: 16),
               Text(
@@ -843,7 +865,8 @@ class _EvacuationRouteFormSheetState
                     final col = index % cols + 1;
                     final cell = cells[index];
                     final isSelected = row == _startRow && col == _startCol;
-                    final isBlocked = cell == LayoutCellType.wall ||
+                    final isBlocked =
+                        cell == LayoutCellType.wall ||
                         cell == LayoutCellType.exit ||
                         _exits.any(
                           (exit) => exit.row == row && exit.col == col,
@@ -853,10 +876,10 @@ class _EvacuationRouteFormSheetState
                       onTap: isBlocked
                           ? null
                           : () => setState(() {
-                                _startRow = row;
-                                _startCol = col;
-                                _startPointError = false;
-                              }),
+                              _startRow = row;
+                              _startCol = col;
+                              _startPointError = false;
+                            }),
                       borderRadius: BorderRadius.circular(6),
                       child: Container(
                         alignment: Alignment.center,
@@ -864,15 +887,17 @@ class _EvacuationRouteFormSheetState
                           color: isSelected
                               ? AppColors.softBlue
                               : isBlocked
-                                  ? AppColors.slateText.withValues(alpha: 0.12)
-                                  : AppColors.pureWhite,
+                              ? AppColors.slateText.withValues(alpha: 0.12)
+                              : cell == LayoutCellType.room
+                              ? AppColors.softBlue
+                              : AppColors.pureWhite,
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
                             color: isSelected
                                 ? AppColors.modernBlue
                                 : isBlocked
-                                    ? AppColors.slateText
-                                    : AppColors.borderGrey,
+                                ? AppColors.slateText
+                                : AppColors.borderGrey,
                             width: isSelected ? 2 : 1,
                           ),
                         ),
@@ -883,14 +908,12 @@ class _EvacuationRouteFormSheetState
                                 size: 18,
                               )
                             : cell == LayoutCellType.empty
-                                ? null
-                                : Icon(
-                                    cell == LayoutCellType.exit
-                                        ? Icons.exit_to_app_rounded
-                                        : Icons.crop_square_rounded,
-                                    color: AppColors.mutedText,
-                                    size: 15,
-                                  ),
+                            ? null
+                            : Icon(
+                                _routeLayoutCellIcon(cell),
+                                color: _routeLayoutCellColor(cell),
+                                size: 15,
+                              ),
                       ),
                     );
                   },
@@ -923,10 +946,7 @@ class _EvacuationRouteFormSheetState
               if (exits.isEmpty)
                 const Text(
                   'No emergency exits are available on this floor. Add an exit in Exits & Gear before creating a route.',
-                  style: TextStyle(
-                    color: AppColors.emergencyRed,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: AppColors.emergencyRed, fontSize: 12),
                 )
               else
                 DropdownButtonFormField<String>(
@@ -946,8 +966,7 @@ class _EvacuationRouteFormSheetState
                       .toList(),
                   validator: (value) =>
                       value == null ? 'Select an emergency exit' : null,
-                  onChanged: (value) =>
-                      setState(() => _exitMarkerId = value),
+                  onChanged: (value) => setState(() => _exitMarkerId = value),
                 ),
               const SizedBox(height: 18),
               FilledButton.icon(

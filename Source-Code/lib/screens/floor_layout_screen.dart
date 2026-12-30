@@ -45,9 +45,14 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
     } else {
       _cells = List<LayoutCellType>.filled(total, LayoutCellType.empty);
     }
-    _fileNameController = TextEditingController(text: widget.floor.uploadedPlanName ?? '');
-    _fileSourceController = TextEditingController(text: widget.floor.uploadedPlanSource ?? '');
-    _isUploadTab = widget.floor.hasUploadedPlan && !widget.floor.hasManualLayout;
+    _fileNameController = TextEditingController(
+      text: widget.floor.uploadedPlanName ?? '',
+    );
+    _fileSourceController = TextEditingController(
+      text: widget.floor.uploadedPlanSource ?? '',
+    );
+    _isUploadTab =
+        widget.floor.hasUploadedPlan && !widget.floor.hasManualLayout;
   }
 
   @override
@@ -58,7 +63,10 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
   }
 
   void _applyTemplateGrid() {
-    final next = List<LayoutCellType>.filled(_cols * _rows, LayoutCellType.corridor);
+    final next = List<LayoutCellType>.filled(
+      _cols * _rows,
+      LayoutCellType.corridor,
+    );
     for (var c = 0; c < _cols; c++) {
       next[c] = LayoutCellType.wall;
       next[(_rows - 1) * _cols + c] = LayoutCellType.wall;
@@ -70,9 +78,13 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
     next[2 * _cols] = LayoutCellType.exit;
     next[3 * _cols + (_cols - 1)] = LayoutCellType.exit;
     next[1 * _cols + 1] = LayoutCellType.stairs;
+    next[1 * _cols + 3] = LayoutCellType.room;
+    next[1 * _cols + 4] = LayoutCellType.room;
     next[4 * _cols + 6] = LayoutCellType.extinguisher;
     next[1 * _cols + 6] = LayoutCellType.firstAid;
     next[4 * _cols + 1] = LayoutCellType.fireAlarm;
+    next[4 * _cols + 3] = LayoutCellType.room;
+    next[4 * _cols + 4] = LayoutCellType.room;
     next[2 * _cols + 4] = LayoutCellType.assemblyPoint;
     setState(() => _cells = next);
   }
@@ -128,8 +140,12 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
 
   void _save() {
     final markers = _buildMarkersFromGrid();
-    final exitCount = markers.where((m) => m.category == SafetyCategory.exit).length;
-    final gearCount = markers.where((m) => m.category != SafetyCategory.exit).length;
+    final exitCount = markers
+        .where((m) => m.category == SafetyCategory.exit)
+        .length;
+    final gearCount = markers
+        .where((m) => m.category != SafetyCategory.exit)
+        .length;
     final cleanName = _fileNameController.text.trim();
     final cleanSource = _fileSourceController.text.trim();
 
@@ -264,7 +280,8 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Tap cells to place exits & safety gear (${_cols}x$_rows)',
+                      'Tap cells to place rooms, corridors, exits & safety gear '
+                      '(${_cols}x$_rows)',
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         color: AppColors.mutedText,
@@ -276,11 +293,12 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
                       aspectRatio: _cols / _rows,
                       child: GridView.builder(
                         physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: _cols,
-                          crossAxisSpacing: 4,
-                          mainAxisSpacing: 4,
-                        ),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: _cols,
+                              crossAxisSpacing: 4,
+                              mainAxisSpacing: 4,
+                            ),
                         itemCount: _cols * _rows,
                         itemBuilder: (context, index) {
                           final cell = _cells[index];
@@ -289,7 +307,8 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
                               : _cellColor(cell).withValues(alpha: 0.22);
                           return InkWell(
                             borderRadius: BorderRadius.circular(6),
-                            onTap: () => setState(() => _cells[index] = _activeTool),
+                            onTap: () =>
+                                setState(() => _cells[index] = _activeTool),
                             child: Container(
                               decoration: BoxDecoration(
                                 color: bg,
@@ -311,6 +330,38 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
                           );
                         },
                       ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        _LayoutLegendItem(
+                          icon: Icons.meeting_room_outlined,
+                          color: AppColors.deepBlue,
+                          label: 'Room',
+                        ),
+                        _LayoutLegendItem(
+                          icon: Icons.linear_scale_rounded,
+                          color: AppColors.modernBlue,
+                          label: 'Corridor',
+                        ),
+                        _LayoutLegendItem(
+                          icon: Icons.stairs_outlined,
+                          color: AppColors.deepBlue,
+                          label: 'Staircase',
+                        ),
+                        _LayoutLegendItem(
+                          icon: Icons.exit_to_app_rounded,
+                          color: AppColors.emergencyRed,
+                          label: 'Emergency Exit',
+                        ),
+                        _LayoutLegendItem(
+                          icon: Icons.groups_outlined,
+                          color: AppColors.modernBlue,
+                          label: 'Assembly Point',
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -335,7 +386,10 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
                       placedExits.isEmpty
                           ? 'No exit markers placed on grid yet (using ${widget.floor.exitCount} default exits).'
                           : 'Detected ${placedExits.length} Exits (${placedExits.join(', ')}) • $safetyGearCount Safety Gear markers',
-                      style: const TextStyle(color: AppColors.mutedText, fontSize: 12),
+                      style: const TextStyle(
+                        color: AppColors.mutedText,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -356,7 +410,10 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
                             color: AppColors.softBlue,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.upload_file_rounded, color: AppColors.modernBlue),
+                          child: const Icon(
+                            Icons.upload_file_rounded,
+                            color: AppColors.modernBlue,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         const Expanded(
@@ -373,7 +430,10 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
                               ),
                               Text(
                                 'Upload a PNG, PDF, or SVG blueprint for this floor.',
-                                style: TextStyle(color: AppColors.mutedText, fontSize: 12),
+                                style: TextStyle(
+                                  color: AppColors.mutedText,
+                                  fontSize: 12,
+                                ),
                               ),
                             ],
                           ),
@@ -413,7 +473,10 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
                         padding: const EdgeInsets.only(bottom: 8),
                         child: OutlinedButton.icon(
                           onPressed: () => _attachSampleBlueprint(bp.$1, bp.$2),
-                          icon: const Icon(Icons.description_outlined, size: 18),
+                          icon: const Icon(
+                            Icons.description_outlined,
+                            size: 18,
+                          ),
                           label: Text(bp.$1),
                         ),
                       ),
@@ -428,7 +491,10 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.check_circle_rounded, color: AppColors.modernBlue),
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              color: AppColors.modernBlue,
+                            ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
@@ -467,6 +533,7 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
     return switch (type) {
       LayoutCellType.empty => AppColors.mutedText,
       LayoutCellType.wall => AppColors.slateText,
+      LayoutCellType.room => AppColors.deepBlue,
       LayoutCellType.corridor => AppColors.modernBlue,
       LayoutCellType.exit => AppColors.emergencyRed,
       LayoutCellType.stairs => AppColors.deepBlue,
@@ -481,6 +548,7 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
     return switch (type) {
       LayoutCellType.empty => Icons.backspace_outlined,
       LayoutCellType.wall => Icons.crop_square_rounded,
+      LayoutCellType.room => Icons.meeting_room_outlined,
       LayoutCellType.corridor => Icons.linear_scale_rounded,
       LayoutCellType.exit => Icons.exit_to_app_rounded,
       LayoutCellType.stairs => Icons.stairs_outlined,
@@ -489,6 +557,33 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
       LayoutCellType.fireAlarm => Icons.campaign_outlined,
       LayoutCellType.assemblyPoint => Icons.groups_outlined,
     };
+  }
+}
+
+class _LayoutLegendItem extends StatelessWidget {
+  const _LayoutLegendItem({
+    required this.icon,
+    required this.color,
+    required this.label,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11, color: AppColors.mutedText),
+        ),
+      ],
+    );
   }
 }
 
@@ -533,7 +628,9 @@ class _ModeButton extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: selected ? AppColors.modernBlue : AppColors.mutedText,
+                    color: selected
+                        ? AppColors.modernBlue
+                        : AppColors.mutedText,
                   ),
                 ),
               ),
