@@ -234,4 +234,24 @@ void main() {
 
     expect(find.textContaining('Uploaded + Manual'), findsOneWidget);
   });
+
+  testWidgets('Plans tab displays all building floors and evacuation plans', (tester) async {
+    await tester.pumpWidget(
+      const EvacuationFlowApp(initialStage: AppStage.home),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Plans'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Floor Evacuation Plans'), findsOneWidget);
+    expect(find.text('11 Total Floors • 3 Buildings'), findsOneWidget);
+    expect(find.text('Main Corporate Tower'), findsWidgets);
+    expect(find.text('Floor 6'), findsOneWidget);
+  });
 }

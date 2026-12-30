@@ -4,6 +4,7 @@ import 'models/building_profile.dart';
 import 'screens/auth_screen.dart';
 import 'screens/buildings_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/evacuation_plans_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/splash_screen.dart';
@@ -277,15 +278,9 @@ class _HomeShell extends StatelessWidget {
           'Preview building-wise evacuation maps',
         ],
       ),
-      const WorkspacePlaceholderScreen(
-        title: 'Evacuation Plans',
-        subtitle: 'Generate, review, and export building safety plans.',
-        icon: Icons.description_outlined,
-        highlights: [
-          'Compile floor-by-floor emergency evacuation sheets',
-          'Download and share printable safety plans',
-          'Track inspection readiness across all buildings',
-        ],
+      EvacuationPlansScreen(
+        buildings: buildings,
+        onUpdateBuilding: onUpdateBuilding,
       ),
     ];
 
