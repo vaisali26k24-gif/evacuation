@@ -70,6 +70,9 @@ enum SafetyCategory {
 enum LayoutCellType {
   empty('Clear'),
   wall('Wall'),
+  blocked('Blocked'),
+  locked('Locked'),
+  hazard('Unsafe Area'),
   room('Room'),
   corridor('Corridor'),
   exit('Exit'),
@@ -81,6 +84,16 @@ enum LayoutCellType {
 
   const LayoutCellType(this.label);
   final String label;
+
+  bool isPassable({bool accessibleOnly = false}) => switch (this) {
+    LayoutCellType.empty ||
+    LayoutCellType.wall ||
+    LayoutCellType.blocked ||
+    LayoutCellType.locked ||
+    LayoutCellType.hazard => false,
+    LayoutCellType.stairs => !accessibleOnly,
+    _ => true,
+  };
 
   SafetyCategory? get toSafetyCategory => switch (this) {
     LayoutCellType.exit => SafetyCategory.exit,
@@ -119,6 +132,7 @@ class SafetyMarker {
     this.row,
     this.col,
     this.notes = '',
+    this.isVerified = false,
   });
 
   final String id;
@@ -128,6 +142,7 @@ class SafetyMarker {
   final int? row;
   final int? col;
   final String notes;
+  final bool isVerified;
 
   SafetyMarker copyWith({
     String? id,
@@ -137,6 +152,7 @@ class SafetyMarker {
     int? row,
     int? col,
     String? notes,
+    bool? isVerified,
   }) {
     return SafetyMarker(
       id: id ?? this.id,
@@ -146,6 +162,7 @@ class SafetyMarker {
       row: row ?? this.row,
       col: col ?? this.col,
       notes: notes ?? this.notes,
+      isVerified: isVerified ?? this.isVerified,
     );
   }
 
@@ -157,6 +174,7 @@ class SafetyMarker {
     'row': row,
     'col': col,
     'notes': notes,
+    'isVerified': isVerified,
   };
 
   factory SafetyMarker.fromJson(Map<String, dynamic> json) => SafetyMarker(
@@ -167,6 +185,7 @@ class SafetyMarker {
     row: json['row'] as int?,
     col: json['col'] as int?,
     notes: (json['notes'] as String?) ?? '',
+    isVerified: (json['isVerified'] as bool?) ?? false,
   );
 }
 
@@ -233,6 +252,8 @@ class FloorPlan {
 
   List<SafetyMarker> get detectedExits =>
       resolvedMarkers.where((m) => m.category == SafetyCategory.exit).toList();
+  List<SafetyMarker> get verifiedExits =>
+      detectedExits.where((marker) => marker.isVerified).toList();
 
   String get layoutStatusLabel {
     if (hasUploadedPlan && hasManualLayout) {
@@ -361,6 +382,7 @@ class EvacuationRoutePlan {
     required this.exitLabel,
     this.startRow,
     this.startCol,
+    this.accessible = false,
   });
 
   final String id;
@@ -370,14 +392,15 @@ class EvacuationRoutePlan {
   final String exitLabel;
   final int? startRow;
   final int? startCol;
+  final bool accessible;
 
   SafetyMarker? findExitOnFloor(FloorPlan floor) {
-    return floor.detectedExits
+    return floor.verifiedExits
         .where((exit) => exit.id == exitMarkerId)
         .firstOrNull;
   }
 
-  List<int>? findPathOnFloor(FloorPlan floor) {
+  List<int>? findPathOnFloor(FloorPlan floor, {bool accessibleOnly = false}) {
     final cols = floor.layoutCols;
     final rows = floor.layoutRows;
     final total = cols * rows;
@@ -389,6 +412,7 @@ class EvacuationRoutePlan {
 
     if (cols <= 0 ||
         rows <= 0 ||
+        destination == null ||
         originRow == null ||
         originCol == null ||
         destinationRow == null ||
@@ -404,13 +428,17 @@ class EvacuationRoutePlan {
       return null;
     }
 
-    final cells = floor.layoutCells.length == total
-        ? floor.layoutCells
-        : List<LayoutCellType>.filled(total, LayoutCellType.empty);
+    if (!destination.isVerified || floor.layoutCells.length != total) {
+      return null;
+    }
+    final cells = floor.layoutCells;
     final start = (originRow - 1) * cols + originCol - 1;
     final goal = (destinationRow - 1) * cols + destinationCol - 1;
-    if (cells[start] == LayoutCellType.wall ||
-        cells[goal] == LayoutCellType.wall) {
+    final avoidStairs = accessibleOnly || accessible;
+    if (start == goal ||
+        cells[start] == LayoutCellType.exit ||
+        !cells[start].isPassable(accessibleOnly: avoidStairs) ||
+        cells[goal] != LayoutCellType.exit) {
       return null;
     }
 
@@ -431,7 +459,9 @@ class EvacuationRoutePlan {
       ];
 
       for (final neighbor in neighbors) {
-        if (visited[neighbor] || cells[neighbor] == LayoutCellType.wall) {
+        if (visited[neighbor] ||
+            (cells[neighbor] == LayoutCellType.exit && neighbor != goal) ||
+            !cells[neighbor].isPassable(accessibleOnly: avoidStairs)) {
           continue;
         }
         visited[neighbor] = true;
@@ -456,6 +486,7 @@ class EvacuationRoutePlan {
     'exitLabel': exitLabel,
     'startRow': startRow,
     'startCol': startCol,
+    'accessible': accessible,
   };
 
   factory EvacuationRoutePlan.fromJson(Map<String, dynamic> json) =>
@@ -467,6 +498,7 @@ class EvacuationRoutePlan {
         exitLabel: (json['exitLabel'] as String?) ?? '',
         startRow: json['startRow'] as int?,
         startCol: json['startCol'] as int?,
+        accessible: (json['accessible'] as bool?) ?? false,
       );
 }
 

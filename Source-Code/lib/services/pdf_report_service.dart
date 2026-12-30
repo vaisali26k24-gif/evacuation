@@ -21,10 +21,7 @@ class PdfReportService {
             level: 0,
             child: pw.Text(
               'Evacuation Safety Report',
-              style: pw.TextStyle(
-                fontSize: 22,
-                fontWeight: pw.FontWeight.bold,
-              ),
+              style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold),
             ),
           ),
           pw.Text(
@@ -58,7 +55,8 @@ class PdfReportService {
         .trim()
         .replaceAll(RegExp(r'[^A-Za-z0-9_-]+'), '_')
         .replaceAll(RegExp(r'^_+|_+$'), '');
-    final filename = '${safeName.isEmpty ? 'building' : safeName}_evacuation_report.pdf';
+    final filename =
+        '${safeName.isEmpty ? 'building' : safeName}_evacuation_report.pdf';
     await Printing.sharePdf(
       bytes: await buildReport(building),
       filename: filename,
@@ -80,10 +78,7 @@ class PdfReportService {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        pw.Header(
-          level: 2,
-          text: '${floor.badgeLabel} - ${floor.name}',
-        ),
+        pw.Header(level: 2, text: '${floor.badgeLabel} - ${floor.name}'),
         pw.Text(
           '${exits.length} emergency exits | ${equipment.length} safety items',
         ),
@@ -123,8 +118,7 @@ class PdfReportService {
           pw.Text('No saved evacuation routes for this floor.')
         else
           ...routes.map((route) {
-            final exit =
-                route.findExitOnFloor(floor)?.label ?? route.exitLabel;
+            final exit = route.findExitOnFloor(floor)?.label ?? route.exitLabel;
             final path = route.findPathOnFloor(floor);
             return pw.Text(
               '${route.fromLocation} -> $exit'
@@ -147,6 +141,9 @@ class PdfReportService {
             final label = switch (cell) {
               LayoutCellType.empty => '',
               LayoutCellType.wall => 'W',
+              LayoutCellType.blocked => 'BLK',
+              LayoutCellType.locked => 'LCK',
+              LayoutCellType.hazard => 'HAZ',
               LayoutCellType.room => 'RM',
               LayoutCellType.corridor => 'CO',
               LayoutCellType.exit => 'EXIT',
@@ -179,6 +176,9 @@ class PdfReportService {
   PdfColor _cellColor(LayoutCellType cell) => switch (cell) {
     LayoutCellType.empty => PdfColors.white,
     LayoutCellType.wall => PdfColors.grey700,
+    LayoutCellType.blocked => PdfColors.grey900,
+    LayoutCellType.locked => PdfColors.red900,
+    LayoutCellType.hazard => PdfColors.orange900,
     LayoutCellType.room => PdfColors.blue700,
     LayoutCellType.corridor => PdfColors.blue300,
     LayoutCellType.exit => PdfColors.red,

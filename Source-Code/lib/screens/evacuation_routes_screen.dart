@@ -153,6 +153,34 @@ class _EvacuationRoutesScreenState extends State<EvacuationRoutesScreen> {
             ),
             const SizedBox(height: 16),
             Card(
+              color: AppColors.softRed,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.warning_amber_rounded,
+                      color: AppColors.emergencyRed,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        context.tr(
+                          'Route suggestions are not approved safety plans. During an emergency, follow emergency personnel and official instructions.',
+                        ),
+                        style: const TextStyle(
+                          color: AppColors.emergencyRed,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(
@@ -348,7 +376,7 @@ class _EvacuationRoutesScreenState extends State<EvacuationRoutesScreen> {
   ) {
     for (final floor in building.resolvedFloors) {
       if (floor.id != route.floorId) continue;
-      for (final exit in floor.detectedExits) {
+      for (final exit in floor.verifiedExits) {
         if (exit.id == route.exitMarkerId) return exit.label;
       }
     }
@@ -372,6 +400,27 @@ class _EvacuationRouteMap extends StatelessWidget {
         .where((exit) => exit.id == route.exitMarkerId)
         .firstOrNull;
     final path = route.findPathOnFloor(floor);
+    final alternatives =
+        floor.verifiedExits
+            .where((exit) => exit.id != route.exitMarkerId)
+            .map((exit) {
+              final alternateRoute = EvacuationRoutePlan(
+                id: 'alternative',
+                floorId: floor.id,
+                fromLocation: route.fromLocation,
+                exitMarkerId: exit.id,
+                exitLabel: exit.label,
+                startRow: route.startRow,
+                startCol: route.startCol,
+                accessible: route.accessible,
+              );
+              return (exit: exit, path: alternateRoute.findPathOnFloor(floor));
+            })
+            .where((alternative) => alternative.path != null)
+            .toList()
+          ..sort((a, b) => a.path!.length.compareTo(b.path!.length));
+    final alternative = alternatives.firstOrNull;
+    final alternativePath = alternative?.path;
     final startIndex = route.startRow == null || route.startCol == null
         ? null
         : (route.startRow! - 1) * cols + route.startCol! - 1;
@@ -419,10 +468,16 @@ class _EvacuationRouteMap extends StatelessWidget {
                 final designatedAtCell = exitAtCell.any(
                   (exit) => exit.id == route.exitMarkerId,
                 );
-                final alternativeAtCell =
-                    exitAtCell.isNotEmpty && !designatedAtCell;
+                final alternativeAtCell = exitAtCell.any(
+                  (exit) => exit.id == alternative?.exit.id,
+                );
+                final unverifiedAtCell = exitAtCell.any(
+                  (exit) => !exit.isVerified,
+                );
                 final isStart = index == startIndex;
                 final pathPosition = path?.indexOf(index) ?? -1;
+                final alternativePosition =
+                    alternativePath?.indexOf(index) ?? -1;
 
                 Widget child;
                 Color background;
@@ -443,6 +498,14 @@ class _EvacuationRouteMap extends StatelessWidget {
                   );
                   background = Colors.orange.withValues(alpha: 0.15);
                   border = Colors.orange.shade700;
+                } else if (unverifiedAtCell) {
+                  child = Icon(
+                    Icons.help_outline_rounded,
+                    color: Colors.orange.shade800,
+                    size: 18,
+                  );
+                  background = Colors.orange.withValues(alpha: 0.08);
+                  border = Colors.orange.shade700;
                 } else if (isStart) {
                   child = const Icon(
                     Icons.trip_origin_rounded,
@@ -461,6 +524,20 @@ class _EvacuationRouteMap extends StatelessWidget {
                   );
                   background = AppColors.softBlue;
                   border = AppColors.modernBlue;
+                } else if (alternativePosition >= 0 &&
+                    alternativePath != null &&
+                    alternativePosition < alternativePath.length - 1) {
+                  child = Icon(
+                    _directionIcon(
+                      index,
+                      alternativePath[alternativePosition + 1],
+                      cols,
+                    ),
+                    color: Colors.orange.shade800,
+                    size: 18,
+                  );
+                  background = Colors.orange.withValues(alpha: 0.12);
+                  border = Colors.orange.shade700;
                 } else {
                   final cell = cells[index];
                   child = cell == LayoutCellType.empty
@@ -491,7 +568,7 @@ class _EvacuationRouteMap extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          const Wrap(
+          Wrap(
             spacing: 12,
             runSpacing: 8,
             children: [
@@ -511,10 +588,22 @@ class _EvacuationRouteMap extends StatelessWidget {
                 label: 'Designated exit',
               ),
               _RouteMapLegend(
-                icon: Icons.exit_to_app_rounded,
+                icon: Icons.help_outline_rounded,
                 color: Colors.orange,
-                label: 'Alternative exit',
+                label: 'Unverified exit (not routed)',
               ),
+              if (alternative != null) ...[
+                const _RouteMapLegend(
+                  icon: Icons.arrow_forward_rounded,
+                  color: Colors.orange,
+                  label: 'Alternative route',
+                ),
+                const _RouteMapLegend(
+                  icon: Icons.exit_to_app_rounded,
+                  color: Colors.orange,
+                  label: 'Alternative exit',
+                ),
+              ],
               _RouteMapLegend(
                 icon: Icons.meeting_room_outlined,
                 color: AppColors.deepBlue,
@@ -543,9 +632,9 @@ class _EvacuationRouteMap extends StatelessWidget {
               child: Text(
                 route.startRow == null || route.startCol == null
                     ? 'Edit this route and select its starting point to show directional arrows.'
-                    : designatedExit == null ||
-                          designatedExit.row == null ||
-                          designatedExit.col == null
+                    : designatedExit == null || !designatedExit.isVerified
+                    ? 'Verify the designated exit in Exits & Gear before using this route.'
+                    : designatedExit.row == null || designatedExit.col == null
                     ? 'Place the designated exit on this floor plan to show directional arrows.'
                     : 'No clear path was found. Check the floor layout for blocked cells.',
                 style: const TextStyle(
@@ -618,6 +707,9 @@ List<LayoutCellType> _routeLayoutCells(FloorPlan floor) {
 Color _routeLayoutCellColor(LayoutCellType cell) => switch (cell) {
   LayoutCellType.empty => AppColors.mutedText,
   LayoutCellType.wall => AppColors.slateText,
+  LayoutCellType.blocked => AppColors.slateText,
+  LayoutCellType.locked => AppColors.emergencyRed,
+  LayoutCellType.hazard => AppColors.emergencyRed,
   LayoutCellType.room => AppColors.deepBlue,
   LayoutCellType.corridor => AppColors.modernBlue,
   LayoutCellType.exit => AppColors.emergencyRed,
@@ -631,6 +723,9 @@ Color _routeLayoutCellColor(LayoutCellType cell) => switch (cell) {
 IconData _routeLayoutCellIcon(LayoutCellType cell) => switch (cell) {
   LayoutCellType.empty => Icons.circle_outlined,
   LayoutCellType.wall => Icons.crop_square_rounded,
+  LayoutCellType.blocked => Icons.block_rounded,
+  LayoutCellType.locked => Icons.lock_outline_rounded,
+  LayoutCellType.hazard => Icons.warning_amber_rounded,
   LayoutCellType.room => Icons.meeting_room_outlined,
   LayoutCellType.corridor => Icons.linear_scale_rounded,
   LayoutCellType.exit => Icons.exit_to_app_rounded,
@@ -666,6 +761,7 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
   int? _startRow;
   int? _startCol;
   bool _startPointError = false;
+  bool _accessibleOnly = false;
 
   BuildingProfile get _building => widget.buildings.firstWhere(
     (item) => item.id == _buildingId,
@@ -679,7 +775,7 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
     orElse: () => _floors.first,
   );
 
-  List<SafetyMarker> get _exits => _floor.detectedExits;
+  List<SafetyMarker> get _exits => _floor.verifiedExits;
 
   List<_ExitSuggestion> get _exitSuggestions {
     if (_startRow == null || _startCol == null) return const [];
@@ -693,6 +789,7 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
         exitLabel: exit.label,
         startRow: _startRow,
         startCol: _startCol,
+        accessible: _accessibleOnly,
       );
       final path = candidate.findPathOnFloor(_floor);
       if (path != null) {
@@ -716,13 +813,14 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
       orElse: () => selectedBuilding.resolvedFloors.first,
     );
     _floorId = selectedFloor.id;
-    final exits = selectedFloor.detectedExits;
+    final exits = selectedFloor.verifiedExits;
     _exitMarkerId =
         exits.any((exit) => exit.id == widget.existing?.exitMarkerId)
         ? widget.existing!.exitMarkerId
         : exits.firstOrNull?.id;
     _startRow = widget.existing?.startRow;
     _startCol = widget.existing?.startCol;
+    _accessibleOnly = widget.existing?.accessible ?? false;
     _locationController = TextEditingController(
       text: widget.existing?.fromLocation ?? '',
     );
@@ -740,23 +838,35 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
       setState(() => _startPointError = true);
       return;
     }
-    final exit = _exits.firstWhere((marker) => marker.id == _exitMarkerId);
-    Navigator.of(context).pop(
-      _EvacuationRouteFormResult(
-        buildingId: _building.id,
-        route: EvacuationRoutePlan(
-          id:
-              widget.existing?.id ??
-              'route-${DateTime.now().microsecondsSinceEpoch}',
-          floorId: _floor.id,
-          fromLocation: _locationController.text.trim(),
-          exitMarkerId: exit.id,
-          exitLabel: exit.label,
-          startRow: _startRow,
-          startCol: _startCol,
-        ),
-      ),
+    final exit = _exits
+        .where((marker) => marker.id == _exitMarkerId)
+        .firstOrNull;
+    if (exit == null) return;
+    final route = EvacuationRoutePlan(
+      id:
+          widget.existing?.id ??
+          'route-${DateTime.now().microsecondsSinceEpoch}',
+      floorId: _floor.id,
+      fromLocation: _locationController.text.trim(),
+      exitMarkerId: exit.id,
+      exitLabel: exit.label,
+      startRow: _startRow,
+      startCol: _startCol,
+      accessible: _accessibleOnly,
     );
+    if (route.findPathOnFloor(_floor) == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No safe path to this verified exit exists on the current floor layout.',
+          ),
+        ),
+      );
+      return;
+    }
+    Navigator.of(
+      context,
+    ).pop(_EvacuationRouteFormResult(buildingId: _building.id, route: route));
   }
 
   @override
@@ -835,7 +945,7 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
                       _exitMarkerId = building
                           .resolvedFloors
                           .first
-                          .detectedExits
+                          .verifiedExits
                           .firstOrNull
                           ?.id;
                       _startRow = null;
@@ -862,7 +972,7 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
                   final floor = _floors.firstWhere((item) => item.id == value);
                   setState(() {
                     _floorId = value;
-                    _exitMarkerId = floor.detectedExits.firstOrNull?.id;
+                    _exitMarkerId = floor.verifiedExits.firstOrNull?.id;
                     _startRow = null;
                     _startCol = null;
                     _startPointError = false;
@@ -881,6 +991,20 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
                     ? context.tr('Enter a starting room or location')
                     : null,
               ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _accessibleOnly,
+                title: const Text('Step-free route'),
+                subtitle: const Text(
+                  'Avoid stairs. Confirm ramps, doors and clearances on site; '
+                  'this map alone cannot certify accessibility.',
+                ),
+                controlAffinity: ListTileControlAffinity.leading,
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() => _accessibleOnly = value);
+                },
+              ),
               const SizedBox(height: 16),
               Text(
                 context.tr('Tap the starting point on the floor map'),
@@ -888,6 +1012,16 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
                   fontWeight: FontWeight.w700,
                   color: AppColors.slateText,
                   fontSize: 13,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Automatic routes are suggestions, not approved safety plans. '
+                'Have authorized safety personnel review them.',
+                style: TextStyle(
+                  color: AppColors.emergencyRed,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 8),
@@ -907,7 +1041,7 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
                     final cell = cells[index];
                     final isSelected = row == _startRow && col == _startCol;
                     final isBlocked =
-                        cell == LayoutCellType.wall ||
+                        !cell.isPassable(accessibleOnly: _accessibleOnly) ||
                         cell == LayoutCellType.exit ||
                         _exits.any(
                           (exit) => exit.row == row && exit.col == col,
@@ -1001,7 +1135,7 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
                 if (exitSuggestions.isEmpty)
                   Text(
                     context.tr(
-                      'No reachable mapped exits. Place emergency exits on the floor plan to generate route suggestions.',
+                      'No reachable verified exits. Map and verify an exit, then confirm a clear path.',
                     ),
                     style: TextStyle(color: AppColors.mutedText, fontSize: 12),
                   )
@@ -1035,9 +1169,9 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
               const SizedBox(height: 12),
               if (exits.isEmpty)
                 Text(
-                context.tr(
-                  'No emergency exits are available on this floor. Add an exit in Exits & Gear before creating a route.',
-                ),
+                  context.tr(
+                    'No verified emergency exits are available on this floor. Map and verify an exit in Exits & Gear before creating a route.',
+                  ),
                   style: TextStyle(color: AppColors.emergencyRed, fontSize: 12),
                 )
               else
@@ -1056,19 +1190,16 @@ class _EvacuationRouteFormSheetState extends State<_EvacuationRouteFormSheet> {
                         ),
                       )
                       .toList(),
-                  validator: (value) =>
-                      value == null
-                          ? context.tr('Select an emergency exit')
-                          : null,
+                  validator: (value) => value == null
+                      ? context.tr('Select an emergency exit')
+                      : null,
                   onChanged: (value) => setState(() => _exitMarkerId = value),
                 ),
               const SizedBox(height: 18),
               FilledButton.icon(
                 onPressed: exits.isEmpty ? null : _save,
                 icon: const Icon(Icons.save_outlined),
-                label: Text(
-                  context.tr(isEdit ? 'Save Route' : 'Create Route'),
-                ),
+                label: Text(context.tr(isEdit ? 'Save Route' : 'Create Route')),
               ),
             ],
           ),

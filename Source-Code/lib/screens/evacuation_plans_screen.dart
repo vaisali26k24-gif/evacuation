@@ -450,6 +450,34 @@ class _EvacuationPlansScreenState extends State<EvacuationPlansScreen> {
             ),
             const SizedBox(height: 16),
             Card(
+              color: AppColors.softRed,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.warning_amber_rounded,
+                      color: AppColors.emergencyRed,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        context.tr(
+                          'Generated evacuation guidance is not an approved safety plan. During an emergency, follow emergency personnel and official instructions.',
+                        ),
+                        style: const TextStyle(
+                          color: AppColors.emergencyRed,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(

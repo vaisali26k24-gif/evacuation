@@ -124,6 +124,14 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
           location: '${widget.floor.name} • Row $r, Col $c',
           row: r,
           col: c,
+          isVerified:
+              widget.floor.markers
+                  .where(
+                    (marker) => marker.id == '${widget.floor.id}-grid-$r-$c',
+                  )
+                  .firstOrNull
+                  ?.isVerified ??
+              false,
         ),
       );
     }
@@ -563,6 +571,9 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
     return switch (type) {
       LayoutCellType.empty => AppColors.mutedText,
       LayoutCellType.wall => AppColors.slateText,
+      LayoutCellType.blocked => AppColors.slateText,
+      LayoutCellType.locked => AppColors.emergencyRed,
+      LayoutCellType.hazard => AppColors.emergencyRed,
       LayoutCellType.room => AppColors.deepBlue,
       LayoutCellType.corridor => AppColors.modernBlue,
       LayoutCellType.exit => AppColors.emergencyRed,
@@ -578,6 +589,9 @@ class _FloorLayoutScreenState extends State<FloorLayoutScreen> {
     return switch (type) {
       LayoutCellType.empty => Icons.backspace_outlined,
       LayoutCellType.wall => Icons.crop_square_rounded,
+      LayoutCellType.blocked => Icons.block_rounded,
+      LayoutCellType.locked => Icons.lock_outline_rounded,
+      LayoutCellType.hazard => Icons.warning_amber_rounded,
       LayoutCellType.room => Icons.meeting_room_outlined,
       LayoutCellType.corridor => Icons.linear_scale_rounded,
       LayoutCellType.exit => Icons.exit_to_app_rounded,

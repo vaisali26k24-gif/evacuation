@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter_localizations/flutter_localizations.dart'
-    as flutter_localizations;
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_translations.dart';
@@ -188,8 +186,7 @@ class _EvacuationFlowAppState extends State<EvacuationFlowApp> {
       themeMode: _preferences.darkMode ? ThemeMode.dark : ThemeMode.light,
       locale: Locale(_preferences.languageCode),
       supportedLocales: const [Locale('en'), Locale('ta')],
-      localizationsDelegates:
-          flutter_localizations.GlobalMaterialLocalizations.delegates,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: switch (_stage) {
         AppStage.splash => SplashScreen(
             duration: widget.splashDuration,

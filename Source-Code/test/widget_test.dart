@@ -10,6 +10,18 @@ import 'package:evacuation_flow/services/building_service.dart';
 import 'package:evacuation_flow/services/evacuation_analysis_service.dart';
 import 'package:evacuation_flow/services/pdf_report_service.dart';
 
+class _SeededBuildingService extends BuildingService {
+  _SeededBuildingService(this.building);
+
+  final BuildingProfile building;
+
+  @override
+  Future<List<BuildingProfile>> loadBuildings() async => [building];
+
+  @override
+  Future<void> saveBuildings(List<BuildingProfile> buildings) async {}
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -41,6 +53,7 @@ void main() {
           location: 'Floor 1 • North',
           row: 1,
           col: 3,
+          isVerified: true,
         ),
       ],
     );
@@ -56,6 +69,99 @@ void main() {
 
     expect(route.findPathOnFloor(floor), [0, 3, 4, 5, 2]);
   });
+
+  test('Route planning rejects unknown cells and unverified exits', () {
+    final floor = FloorPlan(
+      id: 'unsafe-floor',
+      levelNumber: 1,
+      name: 'Floor 1',
+      layoutCols: 3,
+      layoutRows: 1,
+      layoutCells: [
+        LayoutCellType.corridor,
+        LayoutCellType.empty,
+        LayoutCellType.exit,
+      ],
+      markers: const [
+        SafetyMarker(
+          id: 'unsafe-exit',
+          category: SafetyCategory.exit,
+          label: 'Exit',
+          location: 'Floor 1',
+          row: 1,
+          col: 3,
+          isVerified: true,
+        ),
+      ],
+    );
+    const route = EvacuationRoutePlan(
+      id: 'unsafe-route',
+      floorId: 'unsafe-floor',
+      fromLocation: 'Room 1',
+      exitMarkerId: 'unsafe-exit',
+      exitLabel: 'Exit',
+      startRow: 1,
+      startCol: 1,
+    );
+
+    expect(route.findPathOnFloor(floor), isNull);
+    expect(
+      route.findPathOnFloor(
+        floor.copyWith(
+          markers: [floor.markers.single.copyWith(isVerified: false)],
+        ),
+      ),
+      isNull,
+    );
+  });
+
+  test(
+    'Step-free route suggestions avoid stairs and persist their setting',
+    () {
+      final floor = FloorPlan(
+        id: 'accessible-floor',
+        levelNumber: 1,
+        name: 'Floor 1',
+        layoutCols: 3,
+        layoutRows: 3,
+        layoutCells: [
+          LayoutCellType.room,
+          LayoutCellType.stairs,
+          LayoutCellType.exit,
+          LayoutCellType.corridor,
+          LayoutCellType.corridor,
+          LayoutCellType.corridor,
+          LayoutCellType.wall,
+          LayoutCellType.wall,
+          LayoutCellType.wall,
+        ],
+        markers: const [
+          SafetyMarker(
+            id: 'accessible-exit',
+            category: SafetyCategory.exit,
+            label: 'Exit',
+            location: 'Floor 1',
+            row: 1,
+            col: 3,
+            isVerified: true,
+          ),
+        ],
+      );
+      const route = EvacuationRoutePlan(
+        id: 'accessible-route',
+        floorId: 'accessible-floor',
+        fromLocation: 'Room 1',
+        exitMarkerId: 'accessible-exit',
+        exitLabel: 'Exit',
+        startRow: 1,
+        startCol: 1,
+        accessible: true,
+      );
+
+      expect(route.findPathOnFloor(floor), [0, 3, 4, 5, 2]);
+      expect(EvacuationRoutePlan.fromJson(route.toJson()).accessible, isTrue);
+    },
+  );
 
   test('Room tiles persist in a saved floor map', () {
     final floor = FloorPlan(
@@ -96,78 +202,82 @@ void main() {
     }
   });
 
-  test('Evacuation analysis flags blocked routes and missing safety planning', () {
-    final floor = FloorPlan(
-      id: 'analysis-floor',
-      levelNumber: 1,
-      name: 'Floor 1',
-      exitCount: 1,
-      layoutCols: 3,
-      layoutRows: 3,
-      layoutCells: [
-        LayoutCellType.corridor,
-        LayoutCellType.wall,
-        LayoutCellType.exit,
-        LayoutCellType.wall,
-        LayoutCellType.wall,
-        LayoutCellType.wall,
-        LayoutCellType.wall,
-        LayoutCellType.wall,
-        LayoutCellType.wall,
-      ],
-      markers: const [
-        SafetyMarker(
-          id: 'analysis-exit',
-          category: SafetyCategory.exit,
-          label: 'North Exit',
-          location: 'Floor 1',
-          row: 1,
-          col: 3,
-        ),
-      ],
-    );
-    final building = BuildingProfile(
-      id: 'analysis-building',
-      name: 'Analysis Building',
-      type: 'Office',
-      address: '1 Safety Way',
-      floors: 1,
-      maxOccupancy: 10,
-      exitCount: 1,
-      routeCount: 1,
-      equipmentCount: 0,
-      planStatus: PlanStatus.draft,
-      notes: '',
-      floorPlans: [floor],
-      evacuationRoutes: const [
-        EvacuationRoutePlan(
-          id: 'blocked-route',
-          floorId: 'analysis-floor',
-          fromLocation: 'Room 101',
-          exitMarkerId: 'analysis-exit',
-          exitLabel: 'North Exit',
-          startRow: 1,
-          startCol: 1,
-        ),
-      ],
-      updatedAt: DateTime(2026),
-    );
+  test(
+    'Evacuation analysis flags blocked routes and missing safety planning',
+    () {
+      final floor = FloorPlan(
+        id: 'analysis-floor',
+        levelNumber: 1,
+        name: 'Floor 1',
+        exitCount: 1,
+        layoutCols: 3,
+        layoutRows: 3,
+        layoutCells: [
+          LayoutCellType.corridor,
+          LayoutCellType.wall,
+          LayoutCellType.exit,
+          LayoutCellType.wall,
+          LayoutCellType.wall,
+          LayoutCellType.wall,
+          LayoutCellType.wall,
+          LayoutCellType.wall,
+          LayoutCellType.wall,
+        ],
+        markers: const [
+          SafetyMarker(
+            id: 'analysis-exit',
+            category: SafetyCategory.exit,
+            label: 'North Exit',
+            location: 'Floor 1',
+            row: 1,
+            col: 3,
+            isVerified: true,
+          ),
+        ],
+      );
+      final building = BuildingProfile(
+        id: 'analysis-building',
+        name: 'Analysis Building',
+        type: 'Office',
+        address: '1 Safety Way',
+        floors: 1,
+        maxOccupancy: 10,
+        exitCount: 1,
+        routeCount: 1,
+        equipmentCount: 0,
+        planStatus: PlanStatus.draft,
+        notes: '',
+        floorPlans: [floor],
+        evacuationRoutes: const [
+          EvacuationRoutePlan(
+            id: 'blocked-route',
+            floorId: 'analysis-floor',
+            fromLocation: 'Room 101',
+            exitMarkerId: 'analysis-exit',
+            exitLabel: 'North Exit',
+            startRow: 1,
+            startCol: 1,
+          ),
+        ],
+        updatedAt: DateTime(2026),
+      );
 
-    final issues = const EvacuationAnalysisService().analyze(building);
+      final issues = const EvacuationAnalysisService().analyze(building);
 
-    expect(
-      issues.map((issue) => issue.title),
-      contains('Possible obstruction on a saved route'),
-    );
-    expect(
-      issues.map((issue) => issue.title),
-      contains('Assembly point is not mapped'),
-    );
-    expect(
-      issues.map((issue) => issue.title),
-      contains('No emergency scenario plans are saved'),
-    );
-  });
+      expect(
+        issues.map((issue) => issue.title),
+        contains('Possible obstruction on a saved route'),
+      );
+      expect(
+        issues.map((issue) => issue.title),
+        contains('Assembly point is not mapped'),
+      );
+      expect(
+        issues.map((issue) => issue.title),
+        contains('No emergency scenario plans are saved'),
+      );
+    },
+  );
 
   test('Theme and language preferences persist', () {
     const preferences = UserPreferences(
@@ -210,13 +320,54 @@ void main() {
   testWidgets('Dashboard shows floor-wise exits and safety equipment', (
     tester,
   ) async {
+    final building = BuildingProfile(
+      id: 'dashboard-test-building',
+      name: 'Dashboard Test Building',
+      type: 'Office',
+      address: 'Test',
+      floors: 1,
+      maxOccupancy: 20,
+      exitCount: 1,
+      routeCount: 0,
+      equipmentCount: 1,
+      planStatus: PlanStatus.draft,
+      floorPlans: const [
+        FloorPlan(
+          id: 'dashboard-test-floor',
+          levelNumber: 1,
+          name: 'Ground / Floor 1',
+          markers: [
+            SafetyMarker(
+              id: 'dashboard-test-exit',
+              category: SafetyCategory.exit,
+              label: 'Primary Exit',
+              location: 'North Corridor',
+            ),
+            SafetyMarker(
+              id: 'dashboard-test-extinguisher',
+              category: SafetyCategory.extinguisher,
+              label: 'ABC Fire Extinguisher',
+              location: 'Main Hallway',
+            ),
+          ],
+        ),
+      ],
+      updatedAt: DateTime(2026),
+    );
     await tester.pumpWidget(
-      const EvacuationFlowApp(initialStage: AppStage.home),
+      EvacuationFlowApp(
+        initialStage: AppStage.home,
+        buildingService: _SeededBuildingService(building),
+      ),
     );
     await tester.pumpAndSettle();
 
     final breakdown = find.text('Floor-wise exits & safety equipment').first;
-    await tester.ensureVisible(breakdown);
+    await tester.scrollUntilVisible(
+      breakdown,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(breakdown);
     await tester.pumpAndSettle();
 
@@ -384,6 +535,11 @@ void main() {
     await tester.tap(find.byTooltip('Profile & Settings'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Language'),
+      240,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.byType(DropdownButton<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tamil').last);
@@ -499,6 +655,11 @@ void main() {
 
       expect(find.text('Building Details'), findsOneWidget);
       expect(find.text('Emergency Safety Details'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Safety Protocols & Assembly Notes'),
+        240,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Safety Protocols & Assembly Notes'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Floor Information (6)'),
@@ -581,8 +742,56 @@ void main() {
   testWidgets('User can create routes from different locations to exits', (
     tester,
   ) async {
+    final cells = List<LayoutCellType>.filled(8 * 6, LayoutCellType.corridor);
+    cells[7] = LayoutCellType.exit;
+    cells[47] = LayoutCellType.exit;
+    final floor = FloorPlan(
+      id: 'route-test-floor',
+      levelNumber: 1,
+      name: 'Ground Floor',
+      layoutCols: 8,
+      layoutRows: 6,
+      layoutCells: cells,
+      markers: const [
+        SafetyMarker(
+          id: 'primary-exit',
+          category: SafetyCategory.exit,
+          label: 'Primary Exit',
+          location: 'North',
+          row: 1,
+          col: 8,
+          isVerified: true,
+        ),
+        SafetyMarker(
+          id: 'secondary-exit',
+          category: SafetyCategory.exit,
+          label: 'Secondary Exit',
+          location: 'South',
+          row: 6,
+          col: 8,
+          isVerified: true,
+        ),
+      ],
+    );
+    final building = BuildingProfile(
+      id: 'route-test-building',
+      name: 'Route Test Building',
+      type: 'Office',
+      address: 'Test',
+      floors: 1,
+      maxOccupancy: 20,
+      exitCount: 2,
+      routeCount: 0,
+      equipmentCount: 0,
+      planStatus: PlanStatus.draft,
+      floorPlans: [floor],
+      updatedAt: DateTime(2026),
+    );
     await tester.pumpWidget(
-      const EvacuationFlowApp(initialStage: AppStage.home),
+      EvacuationFlowApp(
+        initialStage: AppStage.home,
+        buildingService: _SeededBuildingService(building),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -643,8 +852,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Emergency Scenario Plans'), findsOneWidget);
-    final addPlanButton = find.text('Add Plan').first;
-    await tester.ensureVisible(addPlanButton);
+    final addPlanButton = find.widgetWithText(TextButton, 'Add Plan');
+    final planScroll = find
+        .ancestor(
+          of: addPlanButton,
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      addPlanButton,
+      240,
+      scrollable: planScroll,
+    );
     await tester.tap(addPlanButton);
     await tester.pumpAndSettle();
 

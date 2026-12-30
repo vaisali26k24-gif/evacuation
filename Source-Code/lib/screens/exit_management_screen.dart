@@ -118,6 +118,39 @@ class _ExitManagementScreenState extends State<ExitManagementScreen> {
     _saveUpdatedFloors(updatedFloors);
   }
 
+  bool _isMappedExit(FloorPlan floor, SafetyMarker marker) {
+    final row = marker.row;
+    final col = marker.col;
+    if (row == null ||
+        col == null ||
+        row < 1 ||
+        col < 1 ||
+        row > floor.layoutRows ||
+        col > floor.layoutCols ||
+        floor.layoutCells.length != floor.layoutRows * floor.layoutCols) {
+      return false;
+    }
+    return floor.layoutCells[(row - 1) * floor.layoutCols + col - 1] ==
+        LayoutCellType.exit;
+  }
+
+  void _toggleExitVerification(FloorPlan floor, SafetyMarker marker) {
+    if (!marker.isVerified && !_isMappedExit(floor, marker)) return;
+    final updatedFloors = _building.resolvedFloors.map((item) {
+      if (item.id != floor.id) return item;
+      return item.copyWith(
+        markers: item.markers
+            .map(
+              (existing) => existing.id == marker.id
+                  ? existing.copyWith(isVerified: !marker.isVerified)
+                  : existing,
+            )
+            .toList(),
+      );
+    }).toList();
+    _saveUpdatedFloors(updatedFloors);
+  }
+
   @override
   Widget build(BuildContext context) {
     final floors = List<FloorPlan>.from(_building.resolvedFloors)
@@ -297,60 +330,93 @@ class _ExitManagementScreenState extends State<ExitManagementScreen> {
                       (marker) => Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Card(
-                          child: ListTile(
-                            leading: Container(
-                              padding: const EdgeInsets.all(9),
-                              decoration: BoxDecoration(
-                                color: _categoryColor(marker.category)
-                                    .withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(
-                                _categoryIcon(marker.category),
-                                color: _categoryColor(marker.category),
-                                size: 20,
-                              ),
-                            ),
-                            title: Text(
-                              marker.label,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.slateText,
-                              ),
-                            ),
-                            subtitle: Text(
-                              '${marker.category.label} • ${marker.location}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.mutedText,
-                              ),
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  tooltip: 'Edit marker',
-                                  onPressed: () => _openMarkerForm(
-                                    initialFloor: floor,
-                                    existingMarker: marker,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ListTile(
+                                leading: Container(
+                                  padding: const EdgeInsets.all(9),
+                                  decoration: BoxDecoration(
+                                    color: _categoryColor(marker.category)
+                                        .withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(10),
                                   ),
-                                  icon: const Icon(
-                                    Icons.edit_outlined,
+                                  child: Icon(
+                                    _categoryIcon(marker.category),
+                                    color: _categoryColor(marker.category),
                                     size: 20,
-                                    color: AppColors.modernBlue,
                                   ),
                                 ),
-                                IconButton(
-                                  tooltip: 'Delete marker',
-                                  onPressed: () => _deleteMarker(floor, marker),
-                                  icon: const Icon(
-                                    Icons.delete_outline_rounded,
-                                    size: 20,
-                                    color: AppColors.emergencyRed,
+                                title: Text(
+                                  marker.label,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.slateText,
                                   ),
                                 ),
-                              ],
-                            ),
+                                subtitle: Text(
+                                  '${marker.category.label} • ${marker.location}'
+                                  '${marker.category == SafetyCategory.exit ? (marker.isVerified ? ' • Verified' : ' • Unverified') : ''}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.mutedText,
+                                  ),
+                                ),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      tooltip: 'Edit marker',
+                                      onPressed: () => _openMarkerForm(
+                                        initialFloor: floor,
+                                        existingMarker: marker,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.edit_outlined,
+                                        size: 20,
+                                        color: AppColors.modernBlue,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Delete marker',
+                                      onPressed: () =>
+                                          _deleteMarker(floor, marker),
+                                      icon: const Icon(
+                                        Icons.delete_outline_rounded,
+                                        size: 20,
+                                        color: AppColors.emergencyRed,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (marker.category == SafetyCategory.exit)
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed:
+                                        marker.isVerified ||
+                                            _isMappedExit(floor, marker)
+                                        ? () => _toggleExitVerification(
+                                            floor,
+                                            marker,
+                                          )
+                                        : null,
+                                    icon: Icon(
+                                      marker.isVerified
+                                          ? Icons.verified_outlined
+                                          : Icons.fact_check_outlined,
+                                    ),
+                                    label: Text(
+                                      marker.isVerified
+                                          ? 'Mark unverified'
+                                          : _isMappedExit(floor, marker)
+                                          ? 'Verify mapped exit'
+                                          : 'Map exit to verify',
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ),
